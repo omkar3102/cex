@@ -1,0 +1,157 @@
+import { Prisma } from "../../generated/prisma/client.js";
+import type { PlannedMatch } from "./matching-engine.service.js"
+
+export const executePlannedMatches = async (
+    tx: Prisma.TransactionClient,
+    plannedMatches: PlannedMatch[]
+) => {
+    const executedTrades = []
+
+    for(const match of plannedMatches) {
+
+        //1. Retrieve both orders
+        const buyOrder = await tx.order.findUnique({
+            where: {
+                id: match.buyOrderId,
+            },
+        });
+
+        const sellOrder = await tx.order.findUnique({
+            where: {
+                id: match.sellOrderId,
+            }
+        });
+
+        if(!buyOrder || !sellOrder) {
+            throw new Error("MATCH_ORDER_NOT_FOUND");
+        }
+
+        //2. Validate order relationships
+        if (
+            buyOrder.side !== "BUY" ||
+            sellOrder.side !== "SELL" ||
+            buyOrder.userId !== match.buyerId ||
+            sellOrder.userId !== match.sellerId ||
+            buyOrder.userId === sellOrder.userId ||
+            buyOrder.tradingPairId !== sellOrder.tradingPairId
+        ) {
+            throw new Error("INVALID_MATCH_ORDERS");
+        }
+
+        if(
+            !["OPEN", "PARTIALLY_FILLED"].includes(buyOrder.status) ||
+            !["OPEN", "PARTIALLY_FILLED"].includes(sellOrder.status)
+        ) {
+            throw new Error("ORDER_NOT_EXECUTABLE");
+        }
+
+        //3. Validate execution values
+        if(
+            match.quantity.lte(0) ||
+            match.price.lte(0) ||
+            !match.quoteQuantity.eq(
+                match.price.mul(match.quantity)
+            ) 
+        ) {
+            throw new Error("INVALID_TRADE_VALUES");
+        }
+
+        if(
+            !buyOrder.price ||
+            !sellOrder.price ||
+            buyOrder.price.lt(match.price) ||
+            sellOrder.price.gt(match.price)
+        ) {
+            throw new Error("TRADE_PRICE_OUT_OF_RANGE")
+        }
+
+        //4. Calculate remaining quantities
+        const buyRemaining = buyOrder.quantity.sub(
+            buyOrder.filledQuantity
+        );
+
+        const sellRemaining = sellOrder.quantity.sub(
+            sellOrder.filledQuantity
+        );
+
+        if(
+            match.quantity.gt(buyRemaining) ||
+            match.quantity.gt(sellRemaining)
+        ) {
+            throw new Error("TRADE_EXECUTES_REMAINING_QUANTITY");
+        }
+
+        //5. Calculate new filled quantities
+        const newBuyFilled = buyOrder.filledQuantity.add(
+            match.quantity
+        )
+         const newSellFilled = sellOrder.filledQuantity.add(
+            match.quantity
+        );
+
+        // 6. Determine new order statuses
+        const buyStatus = newBuyFilled.eq(buyOrder.quantity)
+            ? "FILLED"
+            : "PARTIALLY_FILLED";
+
+        const sellStatus = newSellFilled.eq(sellOrder.quantity)
+            ? "FILLED"
+            : "PARTIALLY_FILLED";
+
+        //7. Update BUY order conditionally
+        const updatedBuy = await tx.order.updateMany({
+            where: {
+                id: buyOrder.id,
+                status: {
+                    in: ["OPEN", "PARTIALLY_FILLED"],
+                },
+                filledQuantity: buyOrder.filledQuantity
+            },
+            data: {
+                filledQuantity: newBuyFilled,
+                status: buyStatus,
+            }
+        });
+
+        if(updatedBuy.count !== 1) {
+            throw new Error("BUY_ORDER_UPDATE_FAILED");
+        }
+
+        //8. Update sell order conditionally
+        const updatedSell = await tx.order.updateMany({
+            where: {
+                id: sellOrder.id,
+                status: {
+                    in: ["OPEN", "PARTIALLY_FILLED"],
+                },
+                filledQuantity: sellOrder.filledQuantity,
+            },
+            data: {
+                filledQuantity: newSellFilled,
+                status: sellStatus,
+            },
+        });
+
+        if(updatedSell.count !== 1) {
+            throw new Error("SELL_ORDER_UPDATE_FAILED");
+        }
+
+        //Create trade record
+        const trade = await tx.trade.create({
+            data: {
+                tradingPairId: buyOrder.tradingPairId,
+                buyOrderId: buyOrder.id,
+                sellOrderId: sellOrder.id,
+                buyerId: buyOrder.userId,
+                sellerId: sellOrder.userId,
+                price: match.price,
+                quantity: match.quantity,
+                quoteQuantity: match.quoteQuantity
+            }
+        });
+
+        executedTrades.push(trade);
+    }
+
+    return executedTrades
+}

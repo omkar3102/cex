@@ -76,3 +76,8 @@ export type TradingPair = Prisma.TradingPairModel
  * 
  */
 export type Order = Prisma.OrderModel
+/**
+ * Model Trade
+ * 
+ */
+export type Trade = Prisma.TradeModel
