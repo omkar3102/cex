@@ -6,7 +6,8 @@ import {
     placeOrder,
     getUserOrder,
     getUserOrderHistory,
-    OrderError
+    OrderError,
+    cancelOrder
 } from "./order.service.js";
 
 
@@ -122,3 +123,37 @@ export const getOrderHistory = async (
         });
     }
 }
+
+export const cancelOrderController = async (
+    req: AuthenticatedRequest,
+    res: Response
+) => {
+    try {
+        const result = await cancelOrder(
+            req.userId!,
+            String(req.params.orderId ?? ""),
+            req.get("Idempotency-Key") ?? ""
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: result.message,
+            data: result,
+        })
+    } catch (error) {
+        
+        if(error instanceof OrderError) {
+            return res.status(error.statusCode).json({
+                success : false,
+                message: error.message,
+            });
+        }
+
+        console.error("Cancel order controller error: ", error)
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+        });
+    }
+};

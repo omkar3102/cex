@@ -17,6 +17,8 @@ model User {
     wallets          Wallet[]
     refreshSessions RefreshSession[]
     orders          Order[]
+    tradesAsBuyer   Trade[] @relation("BuyerTrades")
+    tradesAsSeller  Trade[] @relation("SellerTrades")
 }
 
 model Asset {
@@ -116,6 +118,7 @@ model TradingPair {
   quoteAsset    Asset @relation("QuoteAsset", fields: [quoteAssetId], references: [id])
 
   orders         Order[]
+  trades         Trade[]
 
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
@@ -140,6 +143,9 @@ model Order {
   quantity       Decimal   @db.Decimal(36, 18)
   filledQuantity Decimal   @default(0) @db.Decimal(36, 18)
 
+  buyTrades      Trade[]   @relation("BuyOrderTrades")
+  sellTrades     Trade[]   @relation("SellOrderTrades")
+
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -152,4 +158,37 @@ model Order {
   @@index([tradingPairId, status])
   @@index([tradingPairId, side, status])
 
+}
+
+
+model Trade {
+  id             String       @id @default(uuid())
+
+
+  tradingPairId  String
+  buyOrderId     String
+  sellOrderId    String
+
+  buyerId        String
+  sellerId       String
+
+  price          Decimal       @db.Decimal(36, 18)
+  quantity       Decimal       @db.Decimal(36, 18)
+  quoteQuantity  Decimal       @db.Decimal(36, 18)
+
+  createdAt      DateTime      @default(now())
+
+  tradingPair     TradingPair @relation(fields: [tradingPairId], references: [id])
+
+  buyOrder       Order @relation("BuyOrderTrades", fields: [buyOrderId], references: [id])
+  sellOrder      Order @relation("SellOrderTrades", fields: [sellOrderId], references: [id])
+
+  buyer           User @relation("BuyerTrades", fields: [buyerId], references: [id])
+  seller          User @relation("SellerTrades", fields: [sellerId], references: [id])
+
+  @@index([tradingPairId, createdAt])
+  @@index([buyOrderId])
+  @@index([sellOrderId])
+  @@index([buyerId, createdAt])
+  @@index([sellerId, createdAt])
 }

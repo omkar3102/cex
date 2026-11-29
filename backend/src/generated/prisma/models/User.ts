@@ -185,6 +185,8 @@ export type UserWhereInput = {
   wallets?: Prisma.WalletListRelationFilter
   refreshSessions?: Prisma.RefreshSessionListRelationFilter
   orders?: Prisma.OrderListRelationFilter
+  tradesAsBuyer?: Prisma.TradeListRelationFilter
+  tradesAsSeller?: Prisma.TradeListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -196,6 +198,8 @@ export type UserOrderByWithRelationInput = {
   wallets?: Prisma.WalletOrderByRelationAggregateInput
   refreshSessions?: Prisma.RefreshSessionOrderByRelationAggregateInput
   orders?: Prisma.OrderOrderByRelationAggregateInput
+  tradesAsBuyer?: Prisma.TradeOrderByRelationAggregateInput
+  tradesAsSeller?: Prisma.TradeOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -210,6 +214,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   wallets?: Prisma.WalletListRelationFilter
   refreshSessions?: Prisma.RefreshSessionListRelationFilter
   orders?: Prisma.OrderListRelationFilter
+  tradesAsBuyer?: Prisma.TradeListRelationFilter
+  tradesAsSeller?: Prisma.TradeListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -243,6 +249,8 @@ export type UserCreateInput = {
   wallets?: Prisma.WalletCreateNestedManyWithoutUserInput
   refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutUserInput
+  tradesAsBuyer?: Prisma.TradeCreateNestedManyWithoutBuyerInput
+  tradesAsSeller?: Prisma.TradeCreateNestedManyWithoutSellerInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -254,6 +262,8 @@ export type UserUncheckedCreateInput = {
   wallets?: Prisma.WalletUncheckedCreateNestedManyWithoutUserInput
   refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutUserInput
+  tradesAsBuyer?: Prisma.TradeUncheckedCreateNestedManyWithoutBuyerInput
+  tradesAsSeller?: Prisma.TradeUncheckedCreateNestedManyWithoutSellerInput
 }
 
 export type UserUpdateInput = {
@@ -265,6 +275,8 @@ export type UserUpdateInput = {
   wallets?: Prisma.WalletUpdateManyWithoutUserNestedInput
   refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutUserNestedInput
+  tradesAsBuyer?: Prisma.TradeUpdateManyWithoutBuyerNestedInput
+  tradesAsSeller?: Prisma.TradeUpdateManyWithoutSellerNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -276,6 +288,8 @@ export type UserUncheckedUpdateInput = {
   wallets?: Prisma.WalletUncheckedUpdateManyWithoutUserNestedInput
   refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutUserNestedInput
+  tradesAsBuyer?: Prisma.TradeUncheckedUpdateManyWithoutBuyerNestedInput
+  tradesAsSeller?: Prisma.TradeUncheckedUpdateManyWithoutSellerNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -381,6 +395,34 @@ export type UserUpdateOneRequiredWithoutOrdersNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutOrdersInput, Prisma.UserUpdateWithoutOrdersInput>, Prisma.UserUncheckedUpdateWithoutOrdersInput>
 }
 
+export type UserCreateNestedOneWithoutTradesAsBuyerInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutTradesAsBuyerInput, Prisma.UserUncheckedCreateWithoutTradesAsBuyerInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutTradesAsBuyerInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutTradesAsSellerInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutTradesAsSellerInput, Prisma.UserUncheckedCreateWithoutTradesAsSellerInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutTradesAsSellerInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutTradesAsBuyerNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutTradesAsBuyerInput, Prisma.UserUncheckedCreateWithoutTradesAsBuyerInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutTradesAsBuyerInput
+  upsert?: Prisma.UserUpsertWithoutTradesAsBuyerInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutTradesAsBuyerInput, Prisma.UserUpdateWithoutTradesAsBuyerInput>, Prisma.UserUncheckedUpdateWithoutTradesAsBuyerInput>
+}
+
+export type UserUpdateOneRequiredWithoutTradesAsSellerNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutTradesAsSellerInput, Prisma.UserUncheckedCreateWithoutTradesAsSellerInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutTradesAsSellerInput
+  upsert?: Prisma.UserUpsertWithoutTradesAsSellerInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutTradesAsSellerInput, Prisma.UserUpdateWithoutTradesAsSellerInput>, Prisma.UserUncheckedUpdateWithoutTradesAsSellerInput>
+}
+
 export type UserCreateWithoutWalletsInput = {
   id?: string
   email: string
@@ -389,6 +431,8 @@ export type UserCreateWithoutWalletsInput = {
   updatedAt?: Date | string
   refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutUserInput
+  tradesAsBuyer?: Prisma.TradeCreateNestedManyWithoutBuyerInput
+  tradesAsSeller?: Prisma.TradeCreateNestedManyWithoutSellerInput
 }
 
 export type UserUncheckedCreateWithoutWalletsInput = {
@@ -399,6 +443,8 @@ export type UserUncheckedCreateWithoutWalletsInput = {
   updatedAt?: Date | string
   refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutUserInput
+  tradesAsBuyer?: Prisma.TradeUncheckedCreateNestedManyWithoutBuyerInput
+  tradesAsSeller?: Prisma.TradeUncheckedCreateNestedManyWithoutSellerInput
 }
 
 export type UserCreateOrConnectWithoutWalletsInput = {
@@ -425,6 +471,8 @@ export type UserUpdateWithoutWalletsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutUserNestedInput
+  tradesAsBuyer?: Prisma.TradeUpdateManyWithoutBuyerNestedInput
+  tradesAsSeller?: Prisma.TradeUpdateManyWithoutSellerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutWalletsInput = {
@@ -435,6 +483,8 @@ export type UserUncheckedUpdateWithoutWalletsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutUserNestedInput
+  tradesAsBuyer?: Prisma.TradeUncheckedUpdateManyWithoutBuyerNestedInput
+  tradesAsSeller?: Prisma.TradeUncheckedUpdateManyWithoutSellerNestedInput
 }
 
 export type UserCreateWithoutRefreshSessionsInput = {
@@ -445,6 +495,8 @@ export type UserCreateWithoutRefreshSessionsInput = {
   updatedAt?: Date | string
   wallets?: Prisma.WalletCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutUserInput
+  tradesAsBuyer?: Prisma.TradeCreateNestedManyWithoutBuyerInput
+  tradesAsSeller?: Prisma.TradeCreateNestedManyWithoutSellerInput
 }
 
 export type UserUncheckedCreateWithoutRefreshSessionsInput = {
@@ -455,6 +507,8 @@ export type UserUncheckedCreateWithoutRefreshSessionsInput = {
   updatedAt?: Date | string
   wallets?: Prisma.WalletUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutUserInput
+  tradesAsBuyer?: Prisma.TradeUncheckedCreateNestedManyWithoutBuyerInput
+  tradesAsSeller?: Prisma.TradeUncheckedCreateNestedManyWithoutSellerInput
 }
 
 export type UserCreateOrConnectWithoutRefreshSessionsInput = {
@@ -481,6 +535,8 @@ export type UserUpdateWithoutRefreshSessionsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   wallets?: Prisma.WalletUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutUserNestedInput
+  tradesAsBuyer?: Prisma.TradeUpdateManyWithoutBuyerNestedInput
+  tradesAsSeller?: Prisma.TradeUpdateManyWithoutSellerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRefreshSessionsInput = {
@@ -491,6 +547,8 @@ export type UserUncheckedUpdateWithoutRefreshSessionsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   wallets?: Prisma.WalletUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutUserNestedInput
+  tradesAsBuyer?: Prisma.TradeUncheckedUpdateManyWithoutBuyerNestedInput
+  tradesAsSeller?: Prisma.TradeUncheckedUpdateManyWithoutSellerNestedInput
 }
 
 export type UserCreateWithoutOrdersInput = {
@@ -501,6 +559,8 @@ export type UserCreateWithoutOrdersInput = {
   updatedAt?: Date | string
   wallets?: Prisma.WalletCreateNestedManyWithoutUserInput
   refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
+  tradesAsBuyer?: Prisma.TradeCreateNestedManyWithoutBuyerInput
+  tradesAsSeller?: Prisma.TradeCreateNestedManyWithoutSellerInput
 }
 
 export type UserUncheckedCreateWithoutOrdersInput = {
@@ -511,6 +571,8 @@ export type UserUncheckedCreateWithoutOrdersInput = {
   updatedAt?: Date | string
   wallets?: Prisma.WalletUncheckedCreateNestedManyWithoutUserInput
   refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
+  tradesAsBuyer?: Prisma.TradeUncheckedCreateNestedManyWithoutBuyerInput
+  tradesAsSeller?: Prisma.TradeUncheckedCreateNestedManyWithoutSellerInput
 }
 
 export type UserCreateOrConnectWithoutOrdersInput = {
@@ -537,6 +599,8 @@ export type UserUpdateWithoutOrdersInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   wallets?: Prisma.WalletUpdateManyWithoutUserNestedInput
   refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
+  tradesAsBuyer?: Prisma.TradeUpdateManyWithoutBuyerNestedInput
+  tradesAsSeller?: Prisma.TradeUpdateManyWithoutSellerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOrdersInput = {
@@ -547,6 +611,136 @@ export type UserUncheckedUpdateWithoutOrdersInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   wallets?: Prisma.WalletUncheckedUpdateManyWithoutUserNestedInput
   refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
+  tradesAsBuyer?: Prisma.TradeUncheckedUpdateManyWithoutBuyerNestedInput
+  tradesAsSeller?: Prisma.TradeUncheckedUpdateManyWithoutSellerNestedInput
+}
+
+export type UserCreateWithoutTradesAsBuyerInput = {
+  id?: string
+  email: string
+  password: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  wallets?: Prisma.WalletCreateNestedManyWithoutUserInput
+  refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderCreateNestedManyWithoutUserInput
+  tradesAsSeller?: Prisma.TradeCreateNestedManyWithoutSellerInput
+}
+
+export type UserUncheckedCreateWithoutTradesAsBuyerInput = {
+  id?: string
+  email: string
+  password: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  wallets?: Prisma.WalletUncheckedCreateNestedManyWithoutUserInput
+  refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutUserInput
+  tradesAsSeller?: Prisma.TradeUncheckedCreateNestedManyWithoutSellerInput
+}
+
+export type UserCreateOrConnectWithoutTradesAsBuyerInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutTradesAsBuyerInput, Prisma.UserUncheckedCreateWithoutTradesAsBuyerInput>
+}
+
+export type UserCreateWithoutTradesAsSellerInput = {
+  id?: string
+  email: string
+  password: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  wallets?: Prisma.WalletCreateNestedManyWithoutUserInput
+  refreshSessions?: Prisma.RefreshSessionCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderCreateNestedManyWithoutUserInput
+  tradesAsBuyer?: Prisma.TradeCreateNestedManyWithoutBuyerInput
+}
+
+export type UserUncheckedCreateWithoutTradesAsSellerInput = {
+  id?: string
+  email: string
+  password: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  wallets?: Prisma.WalletUncheckedCreateNestedManyWithoutUserInput
+  refreshSessions?: Prisma.RefreshSessionUncheckedCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutUserInput
+  tradesAsBuyer?: Prisma.TradeUncheckedCreateNestedManyWithoutBuyerInput
+}
+
+export type UserCreateOrConnectWithoutTradesAsSellerInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutTradesAsSellerInput, Prisma.UserUncheckedCreateWithoutTradesAsSellerInput>
+}
+
+export type UserUpsertWithoutTradesAsBuyerInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutTradesAsBuyerInput, Prisma.UserUncheckedUpdateWithoutTradesAsBuyerInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutTradesAsBuyerInput, Prisma.UserUncheckedCreateWithoutTradesAsBuyerInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutTradesAsBuyerInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutTradesAsBuyerInput, Prisma.UserUncheckedUpdateWithoutTradesAsBuyerInput>
+}
+
+export type UserUpdateWithoutTradesAsBuyerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  wallets?: Prisma.WalletUpdateManyWithoutUserNestedInput
+  refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutUserNestedInput
+  tradesAsSeller?: Prisma.TradeUpdateManyWithoutSellerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutTradesAsBuyerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  wallets?: Prisma.WalletUncheckedUpdateManyWithoutUserNestedInput
+  refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutUserNestedInput
+  tradesAsSeller?: Prisma.TradeUncheckedUpdateManyWithoutSellerNestedInput
+}
+
+export type UserUpsertWithoutTradesAsSellerInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutTradesAsSellerInput, Prisma.UserUncheckedUpdateWithoutTradesAsSellerInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutTradesAsSellerInput, Prisma.UserUncheckedCreateWithoutTradesAsSellerInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutTradesAsSellerInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutTradesAsSellerInput, Prisma.UserUncheckedUpdateWithoutTradesAsSellerInput>
+}
+
+export type UserUpdateWithoutTradesAsSellerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  wallets?: Prisma.WalletUpdateManyWithoutUserNestedInput
+  refreshSessions?: Prisma.RefreshSessionUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutUserNestedInput
+  tradesAsBuyer?: Prisma.TradeUpdateManyWithoutBuyerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutTradesAsSellerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  wallets?: Prisma.WalletUncheckedUpdateManyWithoutUserNestedInput
+  refreshSessions?: Prisma.RefreshSessionUncheckedUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutUserNestedInput
+  tradesAsBuyer?: Prisma.TradeUncheckedUpdateManyWithoutBuyerNestedInput
 }
 
 
@@ -558,12 +752,16 @@ export type UserCountOutputType = {
   wallets: number
   refreshSessions: number
   orders: number
+  tradesAsBuyer: number
+  tradesAsSeller: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   wallets?: boolean | UserCountOutputTypeCountWalletsArgs
   refreshSessions?: boolean | UserCountOutputTypeCountRefreshSessionsArgs
   orders?: boolean | UserCountOutputTypeCountOrdersArgs
+  tradesAsBuyer?: boolean | UserCountOutputTypeCountTradesAsBuyerArgs
+  tradesAsSeller?: boolean | UserCountOutputTypeCountTradesAsSellerArgs
 }
 
 /**
@@ -597,6 +795,20 @@ export type UserCountOutputTypeCountOrdersArgs<ExtArgs extends runtime.Types.Ext
   where?: Prisma.OrderWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountTradesAsBuyerArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TradeWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountTradesAsSellerArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TradeWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -607,6 +819,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   wallets?: boolean | Prisma.User$walletsArgs<ExtArgs>
   refreshSessions?: boolean | Prisma.User$refreshSessionsArgs<ExtArgs>
   orders?: boolean | Prisma.User$ordersArgs<ExtArgs>
+  tradesAsBuyer?: boolean | Prisma.User$tradesAsBuyerArgs<ExtArgs>
+  tradesAsSeller?: boolean | Prisma.User$tradesAsSellerArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -639,6 +853,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   wallets?: boolean | Prisma.User$walletsArgs<ExtArgs>
   refreshSessions?: boolean | Prisma.User$refreshSessionsArgs<ExtArgs>
   orders?: boolean | Prisma.User$ordersArgs<ExtArgs>
+  tradesAsBuyer?: boolean | Prisma.User$tradesAsBuyerArgs<ExtArgs>
+  tradesAsSeller?: boolean | Prisma.User$tradesAsSellerArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -650,6 +866,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     wallets: Prisma.$WalletPayload<ExtArgs>[]
     refreshSessions: Prisma.$RefreshSessionPayload<ExtArgs>[]
     orders: Prisma.$OrderPayload<ExtArgs>[]
+    tradesAsBuyer: Prisma.$TradePayload<ExtArgs>[]
+    tradesAsSeller: Prisma.$TradePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1054,6 +1272,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   wallets<T extends Prisma.User$walletsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$walletsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WalletPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   refreshSessions<T extends Prisma.User$refreshSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$refreshSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RefreshSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   orders<T extends Prisma.User$ordersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$ordersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  tradesAsBuyer<T extends Prisma.User$tradesAsBuyerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$tradesAsBuyerArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TradePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  tradesAsSeller<T extends Prisma.User$tradesAsSellerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$tradesAsSellerArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TradePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1550,6 +1770,54 @@ export type User$ordersArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
   take?: number
   skip?: number
   distinct?: Prisma.OrderScalarFieldEnum | Prisma.OrderScalarFieldEnum[]
+}
+
+/**
+ * User.tradesAsBuyer
+ */
+export type User$tradesAsBuyerArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Trade
+   */
+  select?: Prisma.TradeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Trade
+   */
+  omit?: Prisma.TradeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TradeInclude<ExtArgs> | null
+  where?: Prisma.TradeWhereInput
+  orderBy?: Prisma.TradeOrderByWithRelationInput | Prisma.TradeOrderByWithRelationInput[]
+  cursor?: Prisma.TradeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TradeScalarFieldEnum | Prisma.TradeScalarFieldEnum[]
+}
+
+/**
+ * User.tradesAsSeller
+ */
+export type User$tradesAsSellerArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Trade
+   */
+  select?: Prisma.TradeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Trade
+   */
+  omit?: Prisma.TradeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TradeInclude<ExtArgs> | null
+  where?: Prisma.TradeWhereInput
+  orderBy?: Prisma.TradeOrderByWithRelationInput | Prisma.TradeOrderByWithRelationInput[]
+  cursor?: Prisma.TradeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TradeScalarFieldEnum | Prisma.TradeScalarFieldEnum[]
 }
 
 /**

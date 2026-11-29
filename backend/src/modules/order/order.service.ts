@@ -3,9 +3,15 @@ import { prisma } from "../../db/prisma.js";
 
 import { getActiveTradingPairBySymbol } from "../trading-pair/trading-pair-service.js";
 
-import { lockFunds } from "../ledger/ledger.repository.js";
+import { lockFunds, unlockFunds } from "../ledger/ledger.repository.js";
 
-import { createOrder, findOrderByIdempotencyKey, findOrderById, findUserOrders } from "./order.repository.js";
+import { createOrder, findOrderByIdempotencyKey, findOrderById, findUserOrders, markOrderCancelled } from "./order.repository.js";
+
+import { findMatchingBuyOrders, findMatchingSellOrders, lockTradingPair } from "./order-book.repository.js";
+
+import { calculateMatches } from "../matching-engine/matching-engine.service.js";
+
+import { executePlannedMatches } from "../matching-engine/trade-execution.repository.js";
 
 export class OrderError extends Error {
     constructor(
@@ -184,6 +190,10 @@ export const placeOrder = async (
 
         const result = await prisma.$transaction(async (tx) => {
 
+
+            //Serialize order processing for this trading pair
+            await lockTradingPair(tx, tradingPair.id);
+
             // Check for an existing request
             const existingOrder = await findOrderByIdempotencyKey(
                 tx,
@@ -209,6 +219,7 @@ export const placeOrder = async (
 
                 return {
                     order: existingOrder,
+                    executedTrades: [],
                     alreadyProcessed: true,
                 };
             }
@@ -239,8 +250,53 @@ export const placeOrder = async (
                 throw new OrderError("Wallet not found", 404);
             }
 
-            return {
+            //1. Ensure incoming order has a valid price
+            if(!order.price) {
+                throw new OrderError("Order price is required", 400);
+            }
+
+            //2. Retrieve compatible resting orders
+            const restingOrders = 
+                  normalizedSide === "BUY"
+                  ? await findMatchingSellOrders(
+                    tx,
+                    tradingPair.id,
+                    order.price,
+                    userId,
+                  ) 
+                  : await findMatchingBuyOrders(
+                    tx,
+                    tradingPair.id,
+                    order.price,
+                    userId,
+                  );
+
+            //3. Calculate planned matches
+            const plannedMatches = calculateMatches(
                 order,
+                restingOrders,
+            );
+
+            //4. Execute the planned matches
+            const executedTrades = await executePlannedMatches(
+                tx,
+                plannedMatches
+            );
+
+            //5. Retrieve the latest incoming order state
+            const updatedOrder = await tx.order.findUnique({
+                where: {
+                    id: order.id,
+                }
+            });
+
+            if(!updatedOrder) {
+                throw new Error("ORDER_NOT_FOUND_AFTER_EXECUTION")
+            }
+
+            return {
+                order: updatedOrder,
+                executedTrades,
                 alreadyProcessed: false,
             };
 
@@ -264,6 +320,16 @@ export const placeOrder = async (
                 createdAt: result.order.createdAt,
             },
 
+            trades: result.executedTrades.map((trade) => ({
+                id: trade.id,
+                price: trade.price.toString(),
+                quantity: trade.quantity.toString(),
+                quoteQuantity: trade.quoteQuantity.toString(),
+                buyOrderId: trade.buyOrderId,
+                sellOrderId: trade.sellOrderId,
+            })),
+
+            
             alreadyProcessed: result.alreadyProcessed,
         };
 
@@ -403,3 +469,240 @@ export const getUserOrder = async (
     };
 
 };
+
+export const cancelOrder = async (
+    userId: string,
+    orderId: string,
+    idempotencyKey: string
+) => {
+    if (!userId) {
+        throw new OrderError("Authentication required", 401);
+    }
+
+    if (
+        typeof orderId !== "string" ||
+        !orderId.trim()
+    ) {
+        throw new OrderError("Valid order ID is required", 400);
+    }
+
+    if (
+        typeof idempotencyKey !== "string" ||
+        !/^[\x21-\x7E]{1,128}$/.test(idempotencyKey.trim())
+    ) {
+        throw new OrderError(
+            "A valid Idempotency-Key header is required",
+            400
+        );
+    }
+
+    const normalizedOrderId = orderId.trim();
+    const normalizedKey = idempotencyKey.trim();
+
+    try {
+        const result = await prisma.$transaction(async (tx) => {
+
+            const initialOrder = await tx.order.findFirst({
+                where: {
+                    id: normalizedOrderId,
+                    userId, 
+                },
+                select: {
+                    tradingPairId: true,
+                },
+            });
+            
+            if(!initialOrder) {
+                throw new OrderError("Order not found", 404);
+            }
+
+            //2. Acquire the trading-pair lock
+            await lockTradingPair(tx, initialOrder.tradingPairId);
+
+            //3. Find the order and its trading pair
+            const order = await tx.order.findFirst({
+                where: {
+                    id: normalizedOrderId,
+                    userId
+                },
+                include: {
+                    tradingPair: {
+                        include: {
+                            baseAsset: true,
+                            quoteAsset: true
+                        }
+                    }
+                }
+            });
+
+            if(!order) {
+                throw new OrderError("Order not found", 404)
+            }
+
+            const remainingQuantity = order.quantity.sub(
+                order.filledQuantity
+            );
+
+            if(remainingQuantity.lte(0)) {
+                throw new OrderError("No remaining quantity to cancel", 404);
+            }
+
+            //3. Determine which asset must be unlocked
+            const assetToUnlock =
+                order.side === "BUY"
+                ? order.tradingPair.quoteAsset.symbol
+                : order.tradingPair.baseAsset.symbol
+
+            let unlockAmount: string;
+
+            if(order.side === "BUY") {
+                if (!order.price) {
+                    throw new OrderError(
+                        "Order price is missing",
+                        400
+                    );
+                }
+
+                // Remaining quote amount = price * remaining quantity
+                const calculatedAmount = order.price.mul(
+                    remainingQuantity
+                );
+
+
+                unlockAmount = calculatedAmount.toDecimalPlaces(
+                    order.tradingPair.quoteAsset.decimals,
+                    Prisma.Decimal.ROUND_UP
+                )
+                .toFixed(
+                    order.tradingPair.quoteAsset.decimals
+                )
+            } else {
+                //SELL unlock remaining base asset quantity;
+                unlockAmount = remainingQuantity.toString()
+            }
+
+            //4. Handle retry of an already completed cancellation
+            if (order.status === "CANCELLED") {
+                const existingEntry = await tx.ledgerEntry.findUnique({
+                    where: {
+                        idempotencyKey: normalizedKey,
+                    },
+                });
+
+                if(!existingEntry) {
+                    throw new OrderError(
+                        "Order has already been cancelled",
+                        409
+                    );
+                }
+
+                const unlockResult = await unlockFunds(
+                    tx,
+                    userId,
+                    assetToUnlock,
+                    unlockAmount,
+                    normalizedKey,
+                    order.id
+                );
+
+                if(!unlockResult.alreadyProcessed) {
+                    throw new OrderError(
+                        "Cancellation could not be verified",
+                        409
+                    );
+                }
+
+                return {
+                    order,
+                    alreadyProcessed: true,
+                };
+            }
+
+            //5. Only OPEN or PARTIALLY_FILLED orders can be cancelled
+            if(
+                !["OPEN", "PARTIALLY_FILLED"].includes(order.status)
+            ) {
+                throw new OrderError("This order cannot be cancelled", 400)
+            }
+
+            //6. Updates order status conditionally
+            const cancelledOrder = await markOrderCancelled(
+                tx,
+                order.id,
+                userId
+            );
+
+            if(!cancelledOrder) {
+                throw new OrderError(
+                    "Order cannot be cancelled",
+                    409
+                );
+            }
+
+            //7. Unlock remaining funds in the same transaction
+            const unlockResult = await unlockFunds(
+                tx,
+                userId,
+                assetToUnlock,
+                unlockAmount,
+                normalizedKey,
+                order.id
+            );
+
+            return {
+                order: cancelledOrder,
+                alreadyProcessed: unlockResult.alreadyProcessed
+            };
+        });
+
+        return {
+            message: result.alreadyProcessed ?
+            "Order cancellation already processed"
+            : "Order cancelled successfully",
+
+            order: {
+                id: result.order.id,
+                status: result.order.status,
+                side: result.order.side,
+                type: result.order.type,
+                quantity: result.order.quantity.toString(),
+                filledQuantity: result.order.filledQuantity.toString()
+            },
+
+            alreadyProcessed: result.alreadyProcessed
+        }
+    } catch (error) {
+        if (error instanceof OrderError) {
+            throw error;
+        }
+
+        if (
+            error instanceof Error &&
+            error.message === "WALLET_NOT_FOUND"
+        ) {
+            throw new OrderError("Wallet not found", 404);
+        }
+
+        if (
+            error instanceof Error &&
+            error.message === "INSUFFICIENT_LOCKED_BALANCE"
+        ) {
+            throw new OrderError(
+                "Insufficient locked balance",
+                400
+            );
+        }
+
+        if (
+            error instanceof Error &&
+            error.message === "IDEMPOTENCY_KEY_REUSED"
+        ) {
+            throw new OrderError(
+                "Idempotency key has already been used for a different operation",
+                409
+            );
+        }
+
+        throw error;
+    }
+}

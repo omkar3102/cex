@@ -255,6 +255,7 @@ export type TradingPairWhereInput = {
   baseAsset?: Prisma.XOR<Prisma.AssetScalarRelationFilter, Prisma.AssetWhereInput>
   quoteAsset?: Prisma.XOR<Prisma.AssetScalarRelationFilter, Prisma.AssetWhereInput>
   orders?: Prisma.OrderListRelationFilter
+  trades?: Prisma.TradeListRelationFilter
 }
 
 export type TradingPairOrderByWithRelationInput = {
@@ -270,6 +271,7 @@ export type TradingPairOrderByWithRelationInput = {
   baseAsset?: Prisma.AssetOrderByWithRelationInput
   quoteAsset?: Prisma.AssetOrderByWithRelationInput
   orders?: Prisma.OrderOrderByRelationAggregateInput
+  trades?: Prisma.TradeOrderByRelationAggregateInput
 }
 
 export type TradingPairWhereUniqueInput = Prisma.AtLeast<{
@@ -289,6 +291,7 @@ export type TradingPairWhereUniqueInput = Prisma.AtLeast<{
   baseAsset?: Prisma.XOR<Prisma.AssetScalarRelationFilter, Prisma.AssetWhereInput>
   quoteAsset?: Prisma.XOR<Prisma.AssetScalarRelationFilter, Prisma.AssetWhereInput>
   orders?: Prisma.OrderListRelationFilter
+  trades?: Prisma.TradeListRelationFilter
 }, "id" | "symbol" | "baseAssetId_quoteAssetId">
 
 export type TradingPairOrderByWithAggregationInput = {
@@ -334,6 +337,7 @@ export type TradingPairCreateInput = {
   baseAsset: Prisma.AssetCreateNestedOneWithoutBaseTradingPairsInput
   quoteAsset: Prisma.AssetCreateNestedOneWithoutQuoteTradingPairsInput
   orders?: Prisma.OrderCreateNestedManyWithoutTradingPairInput
+  trades?: Prisma.TradeCreateNestedManyWithoutTradingPairInput
 }
 
 export type TradingPairUncheckedCreateInput = {
@@ -347,6 +351,7 @@ export type TradingPairUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutTradingPairInput
+  trades?: Prisma.TradeUncheckedCreateNestedManyWithoutTradingPairInput
 }
 
 export type TradingPairUpdateInput = {
@@ -360,6 +365,7 @@ export type TradingPairUpdateInput = {
   baseAsset?: Prisma.AssetUpdateOneRequiredWithoutBaseTradingPairsNestedInput
   quoteAsset?: Prisma.AssetUpdateOneRequiredWithoutQuoteTradingPairsNestedInput
   orders?: Prisma.OrderUpdateManyWithoutTradingPairNestedInput
+  trades?: Prisma.TradeUpdateManyWithoutTradingPairNestedInput
 }
 
 export type TradingPairUncheckedUpdateInput = {
@@ -373,6 +379,7 @@ export type TradingPairUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUncheckedUpdateManyWithoutTradingPairNestedInput
+  trades?: Prisma.TradeUncheckedUpdateManyWithoutTradingPairNestedInput
 }
 
 export type TradingPairCreateManyInput = {
@@ -573,6 +580,20 @@ export type TradingPairUpdateOneRequiredWithoutOrdersNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.TradingPairUpdateToOneWithWhereWithoutOrdersInput, Prisma.TradingPairUpdateWithoutOrdersInput>, Prisma.TradingPairUncheckedUpdateWithoutOrdersInput>
 }
 
+export type TradingPairCreateNestedOneWithoutTradesInput = {
+  create?: Prisma.XOR<Prisma.TradingPairCreateWithoutTradesInput, Prisma.TradingPairUncheckedCreateWithoutTradesInput>
+  connectOrCreate?: Prisma.TradingPairCreateOrConnectWithoutTradesInput
+  connect?: Prisma.TradingPairWhereUniqueInput
+}
+
+export type TradingPairUpdateOneRequiredWithoutTradesNestedInput = {
+  create?: Prisma.XOR<Prisma.TradingPairCreateWithoutTradesInput, Prisma.TradingPairUncheckedCreateWithoutTradesInput>
+  connectOrCreate?: Prisma.TradingPairCreateOrConnectWithoutTradesInput
+  upsert?: Prisma.TradingPairUpsertWithoutTradesInput
+  connect?: Prisma.TradingPairWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TradingPairUpdateToOneWithWhereWithoutTradesInput, Prisma.TradingPairUpdateWithoutTradesInput>, Prisma.TradingPairUncheckedUpdateWithoutTradesInput>
+}
+
 export type TradingPairCreateWithoutBaseAssetInput = {
   id?: string
   symbol: string
@@ -583,6 +604,7 @@ export type TradingPairCreateWithoutBaseAssetInput = {
   updatedAt?: Date | string
   quoteAsset: Prisma.AssetCreateNestedOneWithoutQuoteTradingPairsInput
   orders?: Prisma.OrderCreateNestedManyWithoutTradingPairInput
+  trades?: Prisma.TradeCreateNestedManyWithoutTradingPairInput
 }
 
 export type TradingPairUncheckedCreateWithoutBaseAssetInput = {
@@ -595,6 +617,7 @@ export type TradingPairUncheckedCreateWithoutBaseAssetInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutTradingPairInput
+  trades?: Prisma.TradeUncheckedCreateNestedManyWithoutTradingPairInput
 }
 
 export type TradingPairCreateOrConnectWithoutBaseAssetInput = {
@@ -617,6 +640,7 @@ export type TradingPairCreateWithoutQuoteAssetInput = {
   updatedAt?: Date | string
   baseAsset: Prisma.AssetCreateNestedOneWithoutBaseTradingPairsInput
   orders?: Prisma.OrderCreateNestedManyWithoutTradingPairInput
+  trades?: Prisma.TradeCreateNestedManyWithoutTradingPairInput
 }
 
 export type TradingPairUncheckedCreateWithoutQuoteAssetInput = {
@@ -629,6 +653,7 @@ export type TradingPairUncheckedCreateWithoutQuoteAssetInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutTradingPairInput
+  trades?: Prisma.TradeUncheckedCreateNestedManyWithoutTradingPairInput
 }
 
 export type TradingPairCreateOrConnectWithoutQuoteAssetInput = {
@@ -698,6 +723,7 @@ export type TradingPairCreateWithoutOrdersInput = {
   updatedAt?: Date | string
   baseAsset: Prisma.AssetCreateNestedOneWithoutBaseTradingPairsInput
   quoteAsset: Prisma.AssetCreateNestedOneWithoutQuoteTradingPairsInput
+  trades?: Prisma.TradeCreateNestedManyWithoutTradingPairInput
 }
 
 export type TradingPairUncheckedCreateWithoutOrdersInput = {
@@ -710,6 +736,7 @@ export type TradingPairUncheckedCreateWithoutOrdersInput = {
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  trades?: Prisma.TradeUncheckedCreateNestedManyWithoutTradingPairInput
 }
 
 export type TradingPairCreateOrConnectWithoutOrdersInput = {
@@ -738,6 +765,7 @@ export type TradingPairUpdateWithoutOrdersInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baseAsset?: Prisma.AssetUpdateOneRequiredWithoutBaseTradingPairsNestedInput
   quoteAsset?: Prisma.AssetUpdateOneRequiredWithoutQuoteTradingPairsNestedInput
+  trades?: Prisma.TradeUpdateManyWithoutTradingPairNestedInput
 }
 
 export type TradingPairUncheckedUpdateWithoutOrdersInput = {
@@ -750,6 +778,75 @@ export type TradingPairUncheckedUpdateWithoutOrdersInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  trades?: Prisma.TradeUncheckedUpdateManyWithoutTradingPairNestedInput
+}
+
+export type TradingPairCreateWithoutTradesInput = {
+  id?: string
+  symbol: string
+  priceDecimals: number
+  quantityDecimal: number
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  baseAsset: Prisma.AssetCreateNestedOneWithoutBaseTradingPairsInput
+  quoteAsset: Prisma.AssetCreateNestedOneWithoutQuoteTradingPairsInput
+  orders?: Prisma.OrderCreateNestedManyWithoutTradingPairInput
+}
+
+export type TradingPairUncheckedCreateWithoutTradesInput = {
+  id?: string
+  symbol: string
+  baseAssetId: string
+  quoteAssetId: string
+  priceDecimals: number
+  quantityDecimal: number
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutTradingPairInput
+}
+
+export type TradingPairCreateOrConnectWithoutTradesInput = {
+  where: Prisma.TradingPairWhereUniqueInput
+  create: Prisma.XOR<Prisma.TradingPairCreateWithoutTradesInput, Prisma.TradingPairUncheckedCreateWithoutTradesInput>
+}
+
+export type TradingPairUpsertWithoutTradesInput = {
+  update: Prisma.XOR<Prisma.TradingPairUpdateWithoutTradesInput, Prisma.TradingPairUncheckedUpdateWithoutTradesInput>
+  create: Prisma.XOR<Prisma.TradingPairCreateWithoutTradesInput, Prisma.TradingPairUncheckedCreateWithoutTradesInput>
+  where?: Prisma.TradingPairWhereInput
+}
+
+export type TradingPairUpdateToOneWithWhereWithoutTradesInput = {
+  where?: Prisma.TradingPairWhereInput
+  data: Prisma.XOR<Prisma.TradingPairUpdateWithoutTradesInput, Prisma.TradingPairUncheckedUpdateWithoutTradesInput>
+}
+
+export type TradingPairUpdateWithoutTradesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  symbol?: Prisma.StringFieldUpdateOperationsInput | string
+  priceDecimals?: Prisma.IntFieldUpdateOperationsInput | number
+  quantityDecimal?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  baseAsset?: Prisma.AssetUpdateOneRequiredWithoutBaseTradingPairsNestedInput
+  quoteAsset?: Prisma.AssetUpdateOneRequiredWithoutQuoteTradingPairsNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutTradingPairNestedInput
+}
+
+export type TradingPairUncheckedUpdateWithoutTradesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  symbol?: Prisma.StringFieldUpdateOperationsInput | string
+  baseAssetId?: Prisma.StringFieldUpdateOperationsInput | string
+  quoteAssetId?: Prisma.StringFieldUpdateOperationsInput | string
+  priceDecimals?: Prisma.IntFieldUpdateOperationsInput | number
+  quantityDecimal?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutTradingPairNestedInput
 }
 
 export type TradingPairCreateManyBaseAssetInput = {
@@ -784,6 +881,7 @@ export type TradingPairUpdateWithoutBaseAssetInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   quoteAsset?: Prisma.AssetUpdateOneRequiredWithoutQuoteTradingPairsNestedInput
   orders?: Prisma.OrderUpdateManyWithoutTradingPairNestedInput
+  trades?: Prisma.TradeUpdateManyWithoutTradingPairNestedInput
 }
 
 export type TradingPairUncheckedUpdateWithoutBaseAssetInput = {
@@ -796,6 +894,7 @@ export type TradingPairUncheckedUpdateWithoutBaseAssetInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUncheckedUpdateManyWithoutTradingPairNestedInput
+  trades?: Prisma.TradeUncheckedUpdateManyWithoutTradingPairNestedInput
 }
 
 export type TradingPairUncheckedUpdateManyWithoutBaseAssetInput = {
@@ -819,6 +918,7 @@ export type TradingPairUpdateWithoutQuoteAssetInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baseAsset?: Prisma.AssetUpdateOneRequiredWithoutBaseTradingPairsNestedInput
   orders?: Prisma.OrderUpdateManyWithoutTradingPairNestedInput
+  trades?: Prisma.TradeUpdateManyWithoutTradingPairNestedInput
 }
 
 export type TradingPairUncheckedUpdateWithoutQuoteAssetInput = {
@@ -831,6 +931,7 @@ export type TradingPairUncheckedUpdateWithoutQuoteAssetInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUncheckedUpdateManyWithoutTradingPairNestedInput
+  trades?: Prisma.TradeUncheckedUpdateManyWithoutTradingPairNestedInput
 }
 
 export type TradingPairUncheckedUpdateManyWithoutQuoteAssetInput = {
@@ -851,10 +952,12 @@ export type TradingPairUncheckedUpdateManyWithoutQuoteAssetInput = {
 
 export type TradingPairCountOutputType = {
   orders: number
+  trades: number
 }
 
 export type TradingPairCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   orders?: boolean | TradingPairCountOutputTypeCountOrdersArgs
+  trades?: boolean | TradingPairCountOutputTypeCountTradesArgs
 }
 
 /**
@@ -874,6 +977,13 @@ export type TradingPairCountOutputTypeCountOrdersArgs<ExtArgs extends runtime.Ty
   where?: Prisma.OrderWhereInput
 }
 
+/**
+ * TradingPairCountOutputType without action
+ */
+export type TradingPairCountOutputTypeCountTradesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TradeWhereInput
+}
+
 
 export type TradingPairSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -888,6 +998,7 @@ export type TradingPairSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   baseAsset?: boolean | Prisma.AssetDefaultArgs<ExtArgs>
   quoteAsset?: boolean | Prisma.AssetDefaultArgs<ExtArgs>
   orders?: boolean | Prisma.TradingPair$ordersArgs<ExtArgs>
+  trades?: boolean | Prisma.TradingPair$tradesArgs<ExtArgs>
   _count?: boolean | Prisma.TradingPairCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["tradingPair"]>
 
@@ -936,6 +1047,7 @@ export type TradingPairInclude<ExtArgs extends runtime.Types.Extensions.Internal
   baseAsset?: boolean | Prisma.AssetDefaultArgs<ExtArgs>
   quoteAsset?: boolean | Prisma.AssetDefaultArgs<ExtArgs>
   orders?: boolean | Prisma.TradingPair$ordersArgs<ExtArgs>
+  trades?: boolean | Prisma.TradingPair$tradesArgs<ExtArgs>
   _count?: boolean | Prisma.TradingPairCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TradingPairIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -953,6 +1065,7 @@ export type $TradingPairPayload<ExtArgs extends runtime.Types.Extensions.Interna
     baseAsset: Prisma.$AssetPayload<ExtArgs>
     quoteAsset: Prisma.$AssetPayload<ExtArgs>
     orders: Prisma.$OrderPayload<ExtArgs>[]
+    trades: Prisma.$TradePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1361,6 +1474,7 @@ export interface Prisma__TradingPairClient<T, Null = never, ExtArgs extends runt
   baseAsset<T extends Prisma.AssetDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AssetDefaultArgs<ExtArgs>>): Prisma.Prisma__AssetClient<runtime.Types.Result.GetResult<Prisma.$AssetPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   quoteAsset<T extends Prisma.AssetDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AssetDefaultArgs<ExtArgs>>): Prisma.Prisma__AssetClient<runtime.Types.Result.GetResult<Prisma.$AssetPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   orders<T extends Prisma.TradingPair$ordersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TradingPair$ordersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  trades<T extends Prisma.TradingPair$tradesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TradingPair$tradesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TradePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1821,6 +1935,30 @@ export type TradingPair$ordersArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   distinct?: Prisma.OrderScalarFieldEnum | Prisma.OrderScalarFieldEnum[]
+}
+
+/**
+ * TradingPair.trades
+ */
+export type TradingPair$tradesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Trade
+   */
+  select?: Prisma.TradeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Trade
+   */
+  omit?: Prisma.TradeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TradeInclude<ExtArgs> | null
+  where?: Prisma.TradeWhereInput
+  orderBy?: Prisma.TradeOrderByWithRelationInput | Prisma.TradeOrderByWithRelationInput[]
+  cursor?: Prisma.TradeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TradeScalarFieldEnum | Prisma.TradeScalarFieldEnum[]
 }
 
 /**
