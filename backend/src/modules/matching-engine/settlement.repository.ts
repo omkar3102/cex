@@ -135,17 +135,45 @@ export const settleTrade = async (
     const { buyOrder, sellOrder, tradingPair } = trade;
 
     //2. Validate trade relationships
-    if(
-        buyOrder.side !== "BUY" ||
-        sellOrder.side !== "SELL" ||
-        buyOrder.userId !== trade.buyerId ||
-        sellOrder.userId !== trade.sellerId ||
-        buyOrder.userId !== sellOrder.userId ||
-        buyOrder.tradingPairId !== tradingPair.id ||
-        sellOrder.tradingPairId !== tradingPair.id
-    ) {
-        throw new Error("INVALID_SETTLEMENT_TRADE");
-    }
+    // if(
+    //     buyOrder.side !== "BUY" ||
+    //     sellOrder.side !== "SELL" ||
+    //     buyOrder.userId !== trade.buyerId ||
+    //     sellOrder.userId !== trade.sellerId ||
+    //     buyOrder.userId !== sellOrder.userId ||
+    //     buyOrder.tradingPairId !== tradingPair.id ||
+    //     sellOrder.tradingPairId !== tradingPair.id
+    // ) {
+    //     throw new Error("INVALID_SETTLEMENT_TRADE");
+    // }
+
+    if (buyOrder.side !== "BUY") {
+    throw new Error(`INVALID_BUY_ORDER_SIDE: ${buyOrder.side}`);
+}
+
+if (sellOrder.side !== "SELL") {
+    throw new Error(`INVALID_SELL_ORDER_SIDE: ${sellOrder.side}`);
+}
+
+if (buyOrder.userId !== trade.buyerId) {
+    throw new Error("BUYER_ID_MISMATCH");
+}
+
+if (sellOrder.userId !== trade.sellerId) {
+    throw new Error("SELLER_ID_MISMATCH");
+}
+
+if (buyOrder.userId === sellOrder.userId) {
+    throw new Error("SELF_TRADE_DETECTED");
+}
+
+if (buyOrder.tradingPairId !== tradingPair.id) {
+    throw new Error("BUY_ORDER_PAIR_MISMATCH");
+}
+
+if (sellOrder.tradingPairId !== tradingPair.id) {
+    throw new Error("SELL_ORDER_PAIR_MISMATCH");
+}
 
     if(!buyOrder.price || !sellOrder.price) {
         throw new Error("LIMIT_ORDER_PRICE_REQUIRED");
