@@ -142,7 +142,7 @@ export const lockFunds = async (
 ) => {
     try {
 
-        return await prisma.$transaction(async (tx) => {
+        // return await prisma.$transaction(async (tx) => {
     
             const existingEntry = await tx.ledgerEntry.findUnique({
                 where: {
@@ -247,8 +247,7 @@ export const lockFunds = async (
                 wallet: updatedWallet,
                 ledgerEntry,
                 alreadyProcessed: false,
-            }
-        })
+            };
     } catch(error) {
         if (
             typeof error === "object" &&
