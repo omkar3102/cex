@@ -275,6 +275,7 @@ export const placeOrder = async (
             const plannedMatches = calculateMatches(
                 order,
                 restingOrders,
+                tradingPair.quoteAsset.decimals
             );
 
             //4. Execute the planned matches
@@ -563,19 +564,48 @@ export const cancelOrder = async (
                     );
                 }
 
-                // Remaining quote amount = price * remaining quantity
-                const calculatedAmount = order.price.mul(
-                    remainingQuantity
+                //Total quote amount originally reserved
+                const originalReservation = order.price
+                    .mul(order.quantity)
+                    .toDecimalPlaces(
+                        order.tradingPair.quoteAsset.decimals,
+                        Prisma.Decimal.ROUND_UP
+                    );
+
+                //Quote amount already consumed by executed trades
+                const consumedReservation = order.price
+                     .mul(order.filledQuantity)
+                     .toDecimalPlaces(
+                        order.tradingPair.quoteAsset.decimals,
+                        Prisma.Decimal.ROUND_UP
+                     );
+                
+                //Unlock whatever remains reserved
+                const remainingReservation = originalReservation.sub(
+                    consumedReservation
                 );
 
+                if(remainingReservation.lt(0)) {
+                    throw new OrderError("Invalid remaining reservation", 400);
+                }
 
-                unlockAmount = calculatedAmount.toDecimalPlaces(
-                    order.tradingPair.quoteAsset.decimals,
-                    Prisma.Decimal.ROUND_UP
-                )
-                .toFixed(
+                unlockAmount = remainingReservation.toFixed(
                     order.tradingPair.quoteAsset.decimals
-                )
+                );
+
+                // Remaining quote amount = price * remaining quantity
+                // const calculatedAmount = order.price.mul(
+                //     remainingQuantity
+                // );
+
+
+                // unlockAmount = calculatedAmount.toDecimalPlaces(
+                //     order.tradingPair.quoteAsset.decimals,
+                //     Prisma.Decimal.ROUND_UP
+                // )
+                // .toFixed(
+                //     order.tradingPair.quoteAsset.decimals
+                // )
             } else {
                 //SELL unlock remaining base asset quantity;
                 unlockAmount = remainingQuantity.toString()

@@ -1,0 +1,311 @@
+import { Prisma } from "../../generated/prisma/client.js";
+
+export const findSettlementWallet = async (
+    tx: Prisma.TransactionClient,
+    userId: string,
+    assetId: string
+
+) => {
+    const wallet = await tx.wallet.findUnique({
+        where: {
+            userId_assetId: {
+                userId,
+                assetId
+            },
+        },
+    });
+
+    if(!wallet) {
+        throw new Error("SETTLEMENT_WALLET_NOT_FOUND");
+    }
+
+    return wallet;
+}
+
+type SettlementMovement = {
+    walletId: string;
+    availableDelta: Prisma.Decimal;
+    lockedDelta: Prisma.Decimal;
+    idempotencyKey: string;
+    tradeId: string;
+};
+
+const applySettlementMovement = async (
+    tx: Prisma.TransactionClient,
+    movement: SettlementMovement
+) => {
+    const {
+        walletId,
+        availableDelta,
+        lockedDelta,
+        idempotencyKey,
+        tradeId,
+    } = movement;
+
+    //1.Check idempotency
+    const existingEntry = await tx.ledgerEntry.findUnique({
+        where:  { idempotencyKey },
+    });
+
+    if(existingEntry) {
+        const isSameOperation = 
+          existingEntry.walletId === walletId &&
+          existingEntry.type === "TRADE_SETTLEMENT" &&
+          existingEntry.availableDelta.eq(availableDelta) &&
+          existingEntry.lockedDelta.eq(lockedDelta) &&
+          existingEntry.referenceType === "TRADE" &&
+          existingEntry.referenceId === tradeId;
+
+        if(!isSameOperation) {
+            throw new Error("IDEMPOTENCY_KEY_REUSED");
+        }
+
+        return existingEntry;
+   }
+
+   //2. Ensure sufficient balances for debits
+   const result = await tx.wallet.updateMany({
+    where: {
+        id: walletId,
+        ...(availableDelta.lt(0) && {
+            availableBalance: {
+                gte: availableDelta.abs()
+            },
+        }),
+        ...(lockedDelta.lt(0) && {
+            lockedBalance: {
+                gte: lockedDelta.abs()
+            },
+        }),
+    },
+    data: {
+        availableBalance: {
+            increment: availableDelta,
+        },
+        lockedBalance: {
+            increment: lockedDelta,
+        },
+    },
+   });
+
+   if(result.count !== 1) {
+    throw new Error("INSUFFICIENT_SETTLEMENT_BALANCE");
+   }
+
+   //3. Record the financial movement
+   return tx.ledgerEntry.create({
+    data: {
+        walletId,
+        type: "TRADE_SETTLEMENT",
+        availableDelta,
+        lockedDelta,
+        referenceType: "TRADE",
+        referenceId: tradeId,
+        idempotencyKey,
+    },
+   });
+};
+
+export const settleTrade = async (
+    tx: Prisma.TransactionClient,
+    tradeId: string,
+) => {
+    //1. Fetch trade, orders, and trading pair
+    const trade = await tx.trade.findUnique({
+        where: {
+            id: tradeId,
+        },
+        include: {
+            buyOrder: true,
+            sellOrder: true,
+            tradingPair: {
+                include: {
+                    baseAsset: true,
+                    quoteAsset: true,
+                },
+            },
+
+        },
+    });
+
+    if(!trade) {
+        throw new Error("TRADE_NOT_FOUND");
+    }
+
+    const { buyOrder, sellOrder, tradingPair } = trade;
+
+    //2. Validate trade relationships
+    // if(
+    //     buyOrder.side !== "BUY" ||
+    //     sellOrder.side !== "SELL" ||
+    //     buyOrder.userId !== trade.buyerId ||
+    //     sellOrder.userId !== trade.sellerId ||
+    //     buyOrder.userId !== sellOrder.userId ||
+    //     buyOrder.tradingPairId !== tradingPair.id ||
+    //     sellOrder.tradingPairId !== tradingPair.id
+    // ) {
+    //     throw new Error("INVALID_SETTLEMENT_TRADE");
+    // }
+
+    if (buyOrder.side !== "BUY") {
+    throw new Error(`INVALID_BUY_ORDER_SIDE: ${buyOrder.side}`);
+}
+
+if (sellOrder.side !== "SELL") {
+    throw new Error(`INVALID_SELL_ORDER_SIDE: ${sellOrder.side}`);
+}
+
+if (buyOrder.userId !== trade.buyerId) {
+    throw new Error("BUYER_ID_MISMATCH");
+}
+
+if (sellOrder.userId !== trade.sellerId) {
+    throw new Error("SELLER_ID_MISMATCH");
+}
+
+if (buyOrder.userId === sellOrder.userId) {
+    throw new Error("SELF_TRADE_DETECTED");
+}
+
+if (buyOrder.tradingPairId !== tradingPair.id) {
+    throw new Error("BUY_ORDER_PAIR_MISMATCH");
+}
+
+if (sellOrder.tradingPairId !== tradingPair.id) {
+    throw new Error("SELL_ORDER_PAIR_MISMATCH");
+}
+
+    if(!buyOrder.price || !sellOrder.price) {
+        throw new Error("LIMIT_ORDER_PRICE_REQUIRED");
+    }
+
+    //3. Validate trade amounts
+    const expectedQuoteQuantity = trade.price
+    .mul(trade.quantity)
+    .toDecimalPlaces(
+        tradingPair.quoteAsset.decimals,
+        Prisma.Decimal.ROUND_DOWN
+    );
+
+    if (
+        trade.quantity.lte(0) ||
+        trade.price.lte(0) ||
+        !trade.quoteQuantity.eq(
+            expectedQuoteQuantity
+        )
+    ) {
+        throw new Error("INVALID_SETTLEMENT_VALUES");
+    }
+
+     if (
+        buyOrder.price.lt(trade.price) ||
+        sellOrder.price.gt(trade.price)
+    ) {
+        throw new Error("TRADE_PRICE_OUT_OF_RANGE");
+    }
+
+    if(buyOrder.filledQuantity.lt(trade.quantity) ||
+buyOrder.filledQuantity.gt(buyOrder.quantity)) {
+    throw new Error("INVALID_BUY_ORDER_FILLED_QUANTITY");
+}
+
+    //Calculate cumulative filled quantity before this trade
+    const previousFilledQuantity = buyOrder.filledQuantity.sub(
+        trade.quantity
+    );
+
+    const currentFilledQuantity = buyOrder.filledQuantity;
+
+    //Calculate cumulative reserved quote amounts
+    const reservedBefore = buyOrder.price.mul(previousFilledQuantity).toDecimalPlaces(
+        tradingPair.quoteAsset.decimals,
+        Prisma.Decimal.ROUND_UP);
+
+    const reservedAfter = buyOrder.price.mul(currentFilledQuantity).toDecimalPlaces(
+        tradingPair.quoteAsset.decimals,
+        Prisma.Decimal.ROUND_UP
+    );
+
+
+    //4. Calculate buyer's reserved quote amount
+    const reservedQuote = reservedAfter.sub(reservedBefore);
+
+    const priceImprovement = reservedQuote.sub(
+        trade.quoteQuantity
+    );
+
+    if(reservedQuote.lt(0) || priceImprovement.lt(0)) {
+        throw new Error("INVALID_PRICE_IMPROVEMENT");
+    }
+
+    //5. Find all four wallets
+    const buyerBaseWallet = await findSettlementWallet(
+        tx,
+        trade.buyerId,
+        tradingPair.baseAssetId
+    );
+
+    const buyerQuoteWallet = await findSettlementWallet(
+        tx,
+        trade.buyerId,
+        tradingPair.quoteAssetId
+    );
+
+    const sellerBaseWallet = await findSettlementWallet(
+        tx,
+        trade.sellerId,
+        tradingPair.baseAssetId
+    );
+
+    const sellerQuoteAsset = await findSettlementWallet(
+        tx,
+        trade.sellerId,
+        tradingPair.quoteAssetId
+    );
+
+    //6. Buyer receives base asset
+    await applySettlementMovement(tx, {
+        walletId: buyerBaseWallet.id,
+        availableDelta: trade.quantity,
+        lockedDelta: new Prisma.Decimal(0),
+        idempotencyKey: `${trade.id}:BUY:BASE`,
+        tradeId: trade.id,
+    });
+
+    //7. Buyer pays quote asset
+    await applySettlementMovement(tx, {
+        walletId: buyerQuoteWallet.id,
+        availableDelta: priceImprovement,
+        lockedDelta: reservedQuote.negated(),
+        idempotencyKey: `${trade.id}:BUY:QUOTE`,
+        tradeId: trade.id,
+    });
+
+    //8. Seller delivers base asset
+    await applySettlementMovement(tx, {
+        walletId: sellerBaseWallet.id,
+        availableDelta: new Prisma.Decimal(0),
+        lockedDelta: trade.quantity.negated(),
+        idempotencyKey: `${trade.id}:SELL:BASE`,
+        tradeId: trade.id,
+    });
+
+    //9. Seller receives quote asset
+    await applySettlementMovement(tx, {
+        walletId: sellerQuoteAsset.id,
+        availableDelta: trade.quoteQuantity,
+        lockedDelta: new Prisma.Decimal(0),
+        idempotencyKey: `${trade.id}:SELL:QUOTE`,
+        tradeId: trade.id,
+    });
+
+    return {
+        tradeId: trade.id,
+        buyerId: trade.buyerId,
+        sellerId: trade.sellerId,
+        quantity: trade.quantity.toString(),
+        quoteQuantity: trade.quoteQuantity.toString(),
+        priceImprovement: priceImprovement.toString(),
+        settled: true
+    }
+  }

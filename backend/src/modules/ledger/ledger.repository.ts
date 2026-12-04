@@ -140,10 +140,9 @@ export const lockFunds = async (
     idempotencyKey: string,
     orderId: string
 ) => {
-    try {
+    // try {
 
         // return await prisma.$transaction(async (tx) => {
-    
             const existingEntry = await tx.ledgerEntry.findUnique({
                 where: {
                     idempotencyKey
@@ -159,22 +158,37 @@ export const lockFunds = async (
                         asset: true
                     },
                 });
-    
-                //Ensure the key belongs to exact operation
-                if(
-                    existingEntry.type !== "LOCK" ||
-                    existingEntry.availableDelta.toString() !== `-${amount}` ||
-                    existingEntry.lockedDelta.toString() !== amount ||
-                    wallet?.userId !== userId ||
-                    wallet?.asset.symbol !== assetSymbol
-                ) {
+
+                const expectedAmount = new Prisma.Decimal(amount);
+
+
+                const isSameOperation = 
+                      existingEntry.type === "LOCK" &&
+                      existingEntry.availableDelta.eq(expectedAmount.negated()) &&
+                      existingEntry.lockedDelta.eq(expectedAmount) &&
+                      existingEntry.referenceType === "ORDER" &&
+                      existingEntry.referenceId === orderId &&
+                      wallet?.userId === userId &&
+                      wallet?.asset.symbol === assetSymbol;
+
+                if(!isSameOperation) {
                     throw new Error("IDEMPOTENCY_KEY_REUSED");
                 }
+                //Ensure the key belongs to exact operation
+                // if(
+                //     existingEntry.type !== "LOCK" ||
+                //     existingEntry.availableDelta.toString() !== `-${amount}` ||
+                //     existingEntry.lockedDelta.toString() !== amount ||
+                //     wallet?.userId !== userId ||
+                //     wallet?.asset.symbol !== assetSymbol
+                // ) {
+                //     throw new Error("IDEMPOTENCY_KEY_REUSED");
+                // }
                 return {
                     wallet,
                     ledgerEntry: existingEntry,
                     alreadyProcessed: true,
-                }
+                };
             }
             //1. find user's wallet
             const wallet = await tx.wallet.findFirst({
@@ -212,7 +226,7 @@ export const lockFunds = async (
             });
     
             //3. Check whether the update succeeded
-            if (result.count === 0){
+            if (result.count !== 1){
                 throw new Error("INSUFFICIENT_AVAILABLE_BALANCE");
             }
     
@@ -220,7 +234,7 @@ export const lockFunds = async (
                 data: {
                     walletId: wallet.id,
                     type: "LOCK",
-                    availableDelta: `-${amount}`,
+                    availableDelta: new Prisma.Decimal(amount).negated(),
                     lockedDelta: amount,
                     referenceType: "ORDER",
                     referenceId: orderId,
@@ -247,45 +261,46 @@ export const lockFunds = async (
                 wallet: updatedWallet,
                 ledgerEntry,
                 alreadyProcessed: false,
-            };
-    } catch(error) {
-        if (
-            typeof error === "object" &&
-            error !== null &&
-            "code" in error &&
-            error.code === "P2002"
-        ) {
-            const existingEntry = await prisma.ledgerEntry.findUnique({
-                where: {
-                    idempotencyKey
-                }
-            });
+            }
+        // })
+    } 
+//     catch(error) {
+//         if (
+//             typeof error === "object" &&
+//             error !== null &&
+//             "code" in error &&
+//             error.code === "P2002"
+//         ) {
+//             const existingEntry = await prisma.ledgerEntry.findUnique({
+//                 where: {
+//                     idempotencyKey
+//                 }
+//             });
 
-            if (existingEntry) {
-                const wallet = await prisma.wallet.findUnique({
-                    where: {id: existingEntry.walletId },
-                    include: { asset: true}
-                });
+//             if (existingEntry) {
+//                 const wallet = await prisma.wallet.findUnique({
+//                     where: {id: existingEntry.walletId },
+//                     include: { asset: true}
+//                 });
 
-                if (
-                    existingEntry.type !== "LOCK" ||
-                    existingEntry.availableDelta.toString() !== `-${amount}` ||
-                    existingEntry.lockedDelta.toString() !== amount ||
-                    wallet?.userId !== userId || wallet?.asset.symbol !== assetSymbol
-                ) {
-                    throw new Error("IDEMPOTENCY_KEY_REUSED")
-                }
+//                 if (
+//                     existingEntry.type !== "LOCK" ||
+//                     existingEntry.availableDelta.toString() !== `-${amount}` ||
+//                     existingEntry.lockedDelta.toString() !== amount ||
+//                     wallet?.userId !== userId || wallet?.asset.symbol !== assetSymbol
+//                 ) {
+//                     throw new Error("IDEMPOTENCY_KEY_REUSED")
+//                 }
 
-                return {
-                    wallet,
-                    ledgerEntry: existingEntry,
-                    alreadyProcessed: true,
-            };
-        }
-    }
-    throw error
-}
-}
+//                 return {
+//                     wallet,
+//                     ledgerEntry: existingEntry,
+//                     alreadyProcessed: true,
+//             };
+//         }
+//     }
+//     throw error
+// }
 
 // export const unlockFunds = async (
 //     tx: Prisma.TransactionClient,

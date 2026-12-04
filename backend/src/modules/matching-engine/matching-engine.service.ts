@@ -24,7 +24,21 @@ export type PlannedMatch = {
 export const calculateMatches =  (
     incomingOrder: MatchableOrder,
     restingOrders: MatchableOrder[],
+    quoteAssetDecimals: number,
 ): PlannedMatch[] => {
+
+    if(!Number.isInteger(quoteAssetDecimals) ||
+        quoteAssetDecimals < 0 ||
+        quoteAssetDecimals > 18) {
+            throw new Error("INVALID_QUOTE_ASSET_PRECISION");
+        }
+    
+        if(
+            incomingOrder.side !== "BUY" &&
+            incomingOrder.side !== "SELL"
+        ) {
+            throw new Error("INVALID_ORDER_SIDE");
+        }
 
     if(!incomingOrder.price) {
         throw new Error("LIMIT_ORDER_PRICE_REQUIRED");
@@ -90,6 +104,10 @@ export const calculateMatches =  (
 
         const quoteQuantity = executedQuantity.mul(
             executionPrice
+        )
+        .toDecimalPlaces(
+            quoteAssetDecimals,
+            Prisma.Decimal.ROUND_DOWN
         );
 
         matches.push({

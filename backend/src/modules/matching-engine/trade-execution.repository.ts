@@ -1,5 +1,6 @@
 import { Prisma } from "../../generated/prisma/client.js";
 import type { PlannedMatch } from "./matching-engine.service.js"
+import { settleTrade } from "./settlement.repository.js";
 
 export const executePlannedMatches = async (
     tx: Prisma.TransactionClient,
@@ -150,8 +151,12 @@ export const executePlannedMatches = async (
             }
         });
 
+        //Settle the trade within the same transaction
+        await settleTrade(tx, trade.id);
+
         executedTrades.push(trade);
     }
 
     return executedTrades
 }
+
