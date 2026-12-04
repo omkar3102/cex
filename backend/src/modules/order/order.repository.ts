@@ -153,3 +153,33 @@ export const findOrderByIdempotencyKey = async (
         },
     })
 }
+
+export const findActiveOrdersForOrderBook = async (
+    tradingPairId: string,
+) => {
+    return await prisma.order.findMany({
+         where: {
+            tradingPairId,
+            type: "LIMIT",
+            status: {
+                in: ["OPEN", "PARTIALLY_FILLED"],
+            },
+        },
+        select: {
+            id: true,
+            side: true,
+            price: true,
+            quantity: true,
+            filledQuantity: true,
+            createdAt: true,
+        },
+        orderBy: [
+            {
+                createdAt: "asc",
+            },
+            {
+                id: "asc",
+            },
+        ],
+});
+};
