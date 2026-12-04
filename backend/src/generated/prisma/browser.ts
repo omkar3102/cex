@@ -57,3 +57,13 @@ export type Order = Prisma.OrderModel
  * 
  */
 export type Trade = Prisma.TradeModel
+/**
+ * Model ExchangeFeeWallet
+ * 
+ */
+export type ExchangeFeeWallet = Prisma.ExchangeFeeWalletModel
+/**
+ * Model FeeLedgerEntry
+ * 
+ */
+export type FeeLedgerEntry = Prisma.FeeLedgerEntryModel

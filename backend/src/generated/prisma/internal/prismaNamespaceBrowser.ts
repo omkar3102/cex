@@ -58,7 +58,9 @@ export const ModelName = {
   RefreshSession: 'RefreshSession',
   TradingPair: 'TradingPair',
   Order: 'Order',
-  Trade: 'Trade'
+  Trade: 'Trade',
+  ExchangeFeeWallet: 'ExchangeFeeWallet',
+  FeeLedgerEntry: 'FeeLedgerEntry'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -189,6 +191,31 @@ export const TradeScalarFieldEnum = {
 } as const
 
 export type TradeScalarFieldEnum = (typeof TradeScalarFieldEnum)[keyof typeof TradeScalarFieldEnum]
+
+
+export const ExchangeFeeWalletScalarFieldEnum = {
+  id: 'id',
+  assetId: 'assetId',
+  balance: 'balance',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ExchangeFeeWalletScalarFieldEnum = (typeof ExchangeFeeWalletScalarFieldEnum)[keyof typeof ExchangeFeeWalletScalarFieldEnum]
+
+
+export const FeeLedgerEntryScalarFieldEnum = {
+  id: 'id',
+  feeWalletId: 'feeWalletId',
+  tradeId: 'tradeId',
+  traderId: 'traderId',
+  role: 'role',
+  amount: 'amount',
+  idempotencyKey: 'idempotencyKey',
+  createdAt: 'createdAt'
+} as const
+
+export type FeeLedgerEntryScalarFieldEnum = (typeof FeeLedgerEntryScalarFieldEnum)[keyof typeof FeeLedgerEntryScalarFieldEnum]
 
 
 export const SortOrder = {

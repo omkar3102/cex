@@ -404,7 +404,9 @@ export const ModelName = {
   RefreshSession: 'RefreshSession',
   TradingPair: 'TradingPair',
   Order: 'Order',
-  Trade: 'Trade'
+  Trade: 'Trade',
+  ExchangeFeeWallet: 'ExchangeFeeWallet',
+  FeeLedgerEntry: 'FeeLedgerEntry'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -420,7 +422,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "asset" | "wallet" | "ledgerEntry" | "refreshSession" | "tradingPair" | "order" | "trade"
+    modelProps: "user" | "asset" | "wallet" | "ledgerEntry" | "refreshSession" | "tradingPair" | "order" | "trade" | "exchangeFeeWallet" | "feeLedgerEntry"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1016,6 +1018,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ExchangeFeeWallet: {
+      payload: Prisma.$ExchangeFeeWalletPayload<ExtArgs>
+      fields: Prisma.ExchangeFeeWalletFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ExchangeFeeWalletFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExchangeFeeWalletPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ExchangeFeeWalletFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExchangeFeeWalletPayload>
+        }
+        findFirst: {
+          args: Prisma.ExchangeFeeWalletFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExchangeFeeWalletPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ExchangeFeeWalletFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExchangeFeeWalletPayload>
+        }
+        findMany: {
+          args: Prisma.ExchangeFeeWalletFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExchangeFeeWalletPayload>[]
+        }
+        create: {
+          args: Prisma.ExchangeFeeWalletCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExchangeFeeWalletPayload>
+        }
+        createMany: {
+          args: Prisma.ExchangeFeeWalletCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ExchangeFeeWalletCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExchangeFeeWalletPayload>[]
+        }
+        delete: {
+          args: Prisma.ExchangeFeeWalletDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExchangeFeeWalletPayload>
+        }
+        update: {
+          args: Prisma.ExchangeFeeWalletUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExchangeFeeWalletPayload>
+        }
+        deleteMany: {
+          args: Prisma.ExchangeFeeWalletDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ExchangeFeeWalletUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ExchangeFeeWalletUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExchangeFeeWalletPayload>[]
+        }
+        upsert: {
+          args: Prisma.ExchangeFeeWalletUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExchangeFeeWalletPayload>
+        }
+        aggregate: {
+          args: Prisma.ExchangeFeeWalletAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateExchangeFeeWallet>
+        }
+        groupBy: {
+          args: Prisma.ExchangeFeeWalletGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ExchangeFeeWalletGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ExchangeFeeWalletCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ExchangeFeeWalletCountAggregateOutputType> | number
+        }
+      }
+    }
+    FeeLedgerEntry: {
+      payload: Prisma.$FeeLedgerEntryPayload<ExtArgs>
+      fields: Prisma.FeeLedgerEntryFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FeeLedgerEntryFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeeLedgerEntryPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FeeLedgerEntryFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeeLedgerEntryPayload>
+        }
+        findFirst: {
+          args: Prisma.FeeLedgerEntryFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeeLedgerEntryPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FeeLedgerEntryFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeeLedgerEntryPayload>
+        }
+        findMany: {
+          args: Prisma.FeeLedgerEntryFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeeLedgerEntryPayload>[]
+        }
+        create: {
+          args: Prisma.FeeLedgerEntryCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeeLedgerEntryPayload>
+        }
+        createMany: {
+          args: Prisma.FeeLedgerEntryCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FeeLedgerEntryCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeeLedgerEntryPayload>[]
+        }
+        delete: {
+          args: Prisma.FeeLedgerEntryDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeeLedgerEntryPayload>
+        }
+        update: {
+          args: Prisma.FeeLedgerEntryUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeeLedgerEntryPayload>
+        }
+        deleteMany: {
+          args: Prisma.FeeLedgerEntryDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FeeLedgerEntryUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FeeLedgerEntryUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeeLedgerEntryPayload>[]
+        }
+        upsert: {
+          args: Prisma.FeeLedgerEntryUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeeLedgerEntryPayload>
+        }
+        aggregate: {
+          args: Prisma.FeeLedgerEntryAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFeeLedgerEntry>
+        }
+        groupBy: {
+          args: Prisma.FeeLedgerEntryGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FeeLedgerEntryGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FeeLedgerEntryCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FeeLedgerEntryCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1167,6 +1317,31 @@ export const TradeScalarFieldEnum = {
 } as const
 
 export type TradeScalarFieldEnum = (typeof TradeScalarFieldEnum)[keyof typeof TradeScalarFieldEnum]
+
+
+export const ExchangeFeeWalletScalarFieldEnum = {
+  id: 'id',
+  assetId: 'assetId',
+  balance: 'balance',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ExchangeFeeWalletScalarFieldEnum = (typeof ExchangeFeeWalletScalarFieldEnum)[keyof typeof ExchangeFeeWalletScalarFieldEnum]
+
+
+export const FeeLedgerEntryScalarFieldEnum = {
+  id: 'id',
+  feeWalletId: 'feeWalletId',
+  tradeId: 'tradeId',
+  traderId: 'traderId',
+  role: 'role',
+  amount: 'amount',
+  idempotencyKey: 'idempotencyKey',
+  createdAt: 'createdAt'
+} as const
+
+export type FeeLedgerEntryScalarFieldEnum = (typeof FeeLedgerEntryScalarFieldEnum)[keyof typeof FeeLedgerEntryScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1434,6 +1609,8 @@ export type GlobalOmitConfig = {
   tradingPair?: Prisma.TradingPairOmit
   order?: Prisma.OrderOmit
   trade?: Prisma.TradeOmit
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletOmit
+  feeLedgerEntry?: Prisma.FeeLedgerEntryOmit
 }
 
 /* Types for Logging */
