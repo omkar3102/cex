@@ -1,6 +1,7 @@
 import type {Request, Response} from "express";
 
 import {
+    getMarketTicker,
     getTradeHistory, getUserTradeHistory
 } from "./trade.service.js";
 import type { AuthenticatedRequest } from "../../middleware/auth.middleware.js";
@@ -106,3 +107,42 @@ export const getUserTradeHistoryController = async (
         })
     }
 }
+
+export const getMarketTickerDataController = async (
+    req: Request,
+    res: Response
+) => {
+    try {
+        const { symbol } = req.params;
+
+        if(typeof symbol !== "string" || !symbol.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "Trading Pair symbol is required"
+            });
+        }
+
+        const ticker = await getMarketTicker(symbol);
+
+        return res.status(200).json({
+            success: true,
+            data: ticker
+        });
+    } catch (error) {
+        console.error("Get market ticker error:", error);
+
+        if(error instanceof Error &&
+            error.message === "Trading Pair not found"
+        ) {
+            return res.status(404).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+};

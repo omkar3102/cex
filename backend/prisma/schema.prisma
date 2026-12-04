@@ -8,51 +8,53 @@ datasource db {
 }
 
 model User {
-    id               String    @id @default(uuid())
-    email            String    @unique
-    password         String
-    createdAt        DateTime  @default(now())
-    updatedAt        DateTime  @updatedAt
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-    wallets          Wallet[]
-    refreshSessions RefreshSession[]
-    orders          Order[]
-    tradesAsBuyer   Trade[] @relation("BuyerTrades")
-    tradesAsSeller  Trade[] @relation("SellerTrades")
+  wallets         Wallet[]
+  refreshSessions RefreshSession[]
+  orders          Order[]
+  tradesAsBuyer   Trade[]          @relation("BuyerTrades")
+  tradesAsSeller  Trade[]          @relation("SellerTrades")
 }
 
 model Asset {
-  id        String   @id @default(uuid())
-  symbol    String   @unique
-  name      String
-  decimals  Int
-  isActive  Boolean  @default(true)
+  id       String  @id @default(uuid())
+  symbol   String  @unique
+  name     String
+  decimals Int
+  isActive Boolean @default(true)
 
-  wallets   Wallet[]
+  wallets Wallet[]
 
-  baseTradingPairs   TradingPair[]  @relation("BaseAsset")
-  quoteTradingPairs  TradingPair[]  @relation("QuoteAsset")
+  baseTradingPairs  TradingPair[] @relation("BaseAsset")
+  quoteTradingPairs TradingPair[] @relation("QuoteAsset")
+
+  exchangeFeeWallet ExchangeFeeWallet?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model Wallet {
-  id               String   @id @default(uuid())
+  id String @id @default(uuid())
 
-  userId           String
-  assetId          String
+  userId  String
+  assetId String
 
-  availableBalance Decimal  @default(0) @db.Decimal(36, 18)
-  lockedBalance    Decimal  @default(0) @db.Decimal(36, 18)
+  availableBalance Decimal @default(0) @db.Decimal(36, 18)
+  lockedBalance    Decimal @default(0) @db.Decimal(36, 18)
 
-  user             User     @relation(fields: [userId], references: [id])
-  asset            Asset    @relation(fields: [assetId], references: [id])
+  user  User  @relation(fields: [userId], references: [id])
+  asset Asset @relation(fields: [assetId], references: [id])
 
-  ledgerEntries    LedgerEntry[]
+  ledgerEntries LedgerEntry[]
 
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([userId, assetId])
   @@index([userId])
@@ -60,135 +62,166 @@ model Wallet {
 }
 
 model LedgerEntry {
-  id             String   @id @default(uuid())
+  id String @id @default(uuid())
 
-  walletId       String
+  walletId String
 
   type           String
-  availableDelta Decimal  @db.Decimal(36, 18)
-  lockedDelta    Decimal  @db.Decimal(36, 18)
+  availableDelta Decimal @db.Decimal(36, 18)
+  lockedDelta    Decimal @db.Decimal(36, 18)
 
-  referenceType  String?
-  referenceId    String?
+  referenceType String?
+  referenceId   String?
 
   idempotencyKey String? @unique
 
-  wallet         Wallet   @relation(fields: [walletId], references: [id])
+  wallet Wallet @relation(fields: [walletId], references: [id])
 
-  createdAt      DateTime @default(now())
+  createdAt DateTime @default(now())
 
   @@index([walletId, createdAt])
   @@index([referenceType, referenceId])
 }
 
 model RefreshSession {
-  id         String      @id @default(uuid())
-  userId     String
-  tokenHash  String      @unique
-  familyId   String
-  expiresAt  DateTime
-  revokedAt  DateTime?
-  createdAt  DateTime    @default(now())
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  familyId  String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
 
-  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([familyId])
   @@index([expiresAt])
-
 }
 
 model TradingPair {
-  id             String         @id @default(uuid())
+  id String @id @default(uuid())
 
+  symbol String @unique
 
-  symbol         String         @unique
+  baseAssetId  String
+  quoteAssetId String
 
+  priceDecimals   Int
+  quantityDecimal Int
 
-  baseAssetId    String
-  quoteAssetId   String
+  isActive Boolean @default(true)
 
-  priceDecimals    Int
-  quantityDecimal  Int
+  baseAsset Asset @relation("BaseAsset", fields: [baseAssetId], references: [id])
 
-  isActive       Boolean        @default(true)
+  quoteAsset Asset @relation("QuoteAsset", fields: [quoteAssetId], references: [id])
 
-  baseAsset      Asset @relation("BaseAsset", fields: [baseAssetId], references: [id])
+  orders Order[]
+  trades Trade[]
 
-  quoteAsset    Asset @relation("QuoteAsset", fields: [quoteAssetId], references: [id])
-
-  orders         Order[]
-  trades         Trade[]
-
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([baseAssetId, quoteAssetId])
   @@index([baseAssetId])
   @@index([quoteAssetId])
-
 }
 
 model Order {
-  id             String     @id @default(uuid())
-  
-  userId         String
-  tradingPairId  String
+  id String @id @default(uuid())
 
-  side           String
-  type           String
-  status         String
+  userId        String
+  tradingPairId String
 
-  price          Decimal?  @db.Decimal(36, 18)
-  quantity       Decimal   @db.Decimal(36, 18)
-  filledQuantity Decimal   @default(0) @db.Decimal(36, 18)
+  side   String
+  type   String
+  status String
 
-  buyTrades      Trade[]   @relation("BuyOrderTrades")
-  sellTrades     Trade[]   @relation("SellOrderTrades")
+  price          Decimal? @db.Decimal(36, 18)
+  quantity       Decimal  @db.Decimal(36, 18)
+  filledQuantity Decimal  @default(0) @db.Decimal(36, 18)
 
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  buyTrades  Trade[] @relation("BuyOrderTrades")
+  sellTrades Trade[] @relation("SellOrderTrades")
 
-  user           User        @relation(fields: [userId], references: [id])
-  tradingPair    TradingPair @relation(fields: [tradingPairId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user        User        @relation(fields: [userId], references: [id])
+  tradingPair TradingPair @relation(fields: [tradingPairId], references: [id])
 
   idempotencyKey String? @unique
 
   @@index([userId, createdAt])
   @@index([tradingPairId, status])
   @@index([tradingPairId, side, status])
-
 }
 
-
 model Trade {
-  id             String       @id @default(uuid())
+  id String @id @default(uuid())
 
+  tradingPairId String
+  buyOrderId    String
+  sellOrderId   String
 
-  tradingPairId  String
-  buyOrderId     String
-  sellOrderId    String
+  buyerId  String
+  sellerId String
 
-  buyerId        String
-  sellerId       String
+  price         Decimal @db.Decimal(36, 18)
+  quantity      Decimal @db.Decimal(36, 18)
+  quoteQuantity Decimal @db.Decimal(36, 18)
 
-  price          Decimal       @db.Decimal(36, 18)
-  quantity       Decimal       @db.Decimal(36, 18)
-  quoteQuantity  Decimal       @db.Decimal(36, 18)
+  createdAt DateTime @default(now())
 
-  createdAt      DateTime      @default(now())
+  tradingPair TradingPair @relation(fields: [tradingPairId], references: [id])
 
-  tradingPair     TradingPair @relation(fields: [tradingPairId], references: [id])
+  buyOrder  Order @relation("BuyOrderTrades", fields: [buyOrderId], references: [id])
+  sellOrder Order @relation("SellOrderTrades", fields: [sellOrderId], references: [id])
 
-  buyOrder       Order @relation("BuyOrderTrades", fields: [buyOrderId], references: [id])
-  sellOrder      Order @relation("SellOrderTrades", fields: [sellOrderId], references: [id])
+  buyer  User @relation("BuyerTrades", fields: [buyerId], references: [id])
+  seller User @relation("SellerTrades", fields: [sellerId], references: [id])
 
-  buyer           User @relation("BuyerTrades", fields: [buyerId], references: [id])
-  seller          User @relation("SellerTrades", fields: [sellerId], references: [id])
+  feeEntries FeeLedgerEntry[]
 
   @@index([tradingPairId, createdAt])
   @@index([buyOrderId])
   @@index([sellOrderId])
   @@index([buyerId, createdAt])
   @@index([sellerId, createdAt])
+}
+
+model ExchangeFeeWallet {
+  id      String @id @default(uuid())
+  assetId String @unique
+
+  balance Decimal @default(0) @db.Decimal(36, 18)
+
+  asset Asset @relation(fields: [assetId], references: [id])
+
+  entries FeeLedgerEntry[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FeeLedgerEntry {
+  id String @id @default(uuid())
+
+  feeWalletId String
+  tradeId     String
+
+  traderId String
+  role     String
+
+  amount Decimal @db.Decimal(36, 18)
+
+  idempotencyKey String @unique
+
+  feeWallet ExchangeFeeWallet @relation(fields: [feeWalletId], references: [id])
+  trade     Trade             @relation(fields: [tradeId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([tradeId])
+  @@index([traderId, createdAt])
 }

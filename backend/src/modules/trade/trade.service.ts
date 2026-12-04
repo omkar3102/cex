@@ -1,4 +1,4 @@
-import { findTradesByTradingPair, findTradeByUser } from "./trade.repository.js";
+import { findTradesByTradingPair, findTradeByUser, findTickerDataByTradingPair } from "./trade.repository.js";
 
 import {
     getActiveTradingPairBySymbol
@@ -62,3 +62,63 @@ export const getUserTradeHistory = async (
         })),
     }
 }
+
+export const getMarketTicker = async (
+    symbol: string
+) => {
+    const normalizedSymbol = symbol.trim().toUpperCase();
+
+    if(!normalizedSymbol) {
+        throw new Error("Trading Pair symbol is required");
+    }
+    const tradingPair = await getActiveTradingPairBySymbol(
+        normalizedSymbol
+    );
+
+    if(!tradingPair) {
+        throw new Error("Trading pair not found");
+    }
+
+    const startTime = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+    const {
+        latestTrade,
+        firstTrade,
+        statistics,
+    } = await findTickerDataByTradingPair(
+        tradingPair.id,
+        startTime
+    );
+
+    if(!latestTrade){
+        return {
+            symbol: tradingPair.symbol,
+            lastPrice: null,
+            priceChange: null,
+            priceChangePercent: null,
+            highPrice: null,
+            lowPrice: null,
+            volume: "0",
+            quoteVolume: "0",
+        };
+    }
+
+    const lastPrice = latestTrade.price;
+
+    const priceChange = firstTrade ? lastPrice.sub(firstTrade.price) : null;
+
+    const priceChangePercent = 
+    firstTrade && !firstTrade.price.isZero() ? priceChange!.div(firstTrade.price).mul(100) : null;
+
+    return {
+        symbol: tradingPair.symbol,
+        lastPrice: lastPrice.toString(),
+        priceChange: priceChange?.toString() ?? null,
+        priceChangePercent: priceChangePercent ? priceChangePercent.toString() : priceChangePercent === null ? null : "0",
+        highPrice: statistics?._max.price?.toString() ?? null,
+        lowPrice: statistics?._min.price?.toString() ?? null,
+
+        volume: statistics?._sum.quantity?.toString() ?? "0",
+        quoteVolume: statistics?._sum.quoteQuantity?.toString() ?? "0",
+    };
+};

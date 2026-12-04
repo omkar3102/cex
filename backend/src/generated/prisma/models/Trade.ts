@@ -269,6 +269,7 @@ export type TradeWhereInput = {
   sellOrder?: Prisma.XOR<Prisma.OrderScalarRelationFilter, Prisma.OrderWhereInput>
   buyer?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   seller?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  feeEntries?: Prisma.FeeLedgerEntryListRelationFilter
 }
 
 export type TradeOrderByWithRelationInput = {
@@ -287,6 +288,7 @@ export type TradeOrderByWithRelationInput = {
   sellOrder?: Prisma.OrderOrderByWithRelationInput
   buyer?: Prisma.UserOrderByWithRelationInput
   seller?: Prisma.UserOrderByWithRelationInput
+  feeEntries?: Prisma.FeeLedgerEntryOrderByRelationAggregateInput
 }
 
 export type TradeWhereUniqueInput = Prisma.AtLeast<{
@@ -308,6 +310,7 @@ export type TradeWhereUniqueInput = Prisma.AtLeast<{
   sellOrder?: Prisma.XOR<Prisma.OrderScalarRelationFilter, Prisma.OrderWhereInput>
   buyer?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   seller?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  feeEntries?: Prisma.FeeLedgerEntryListRelationFilter
 }, "id">
 
 export type TradeOrderByWithAggregationInput = {
@@ -355,6 +358,7 @@ export type TradeCreateInput = {
   sellOrder: Prisma.OrderCreateNestedOneWithoutSellTradesInput
   buyer: Prisma.UserCreateNestedOneWithoutTradesAsBuyerInput
   seller: Prisma.UserCreateNestedOneWithoutTradesAsSellerInput
+  feeEntries?: Prisma.FeeLedgerEntryCreateNestedManyWithoutTradeInput
 }
 
 export type TradeUncheckedCreateInput = {
@@ -368,6 +372,7 @@ export type TradeUncheckedCreateInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteQuantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   createdAt?: Date | string
+  feeEntries?: Prisma.FeeLedgerEntryUncheckedCreateNestedManyWithoutTradeInput
 }
 
 export type TradeUpdateInput = {
@@ -381,6 +386,7 @@ export type TradeUpdateInput = {
   sellOrder?: Prisma.OrderUpdateOneRequiredWithoutSellTradesNestedInput
   buyer?: Prisma.UserUpdateOneRequiredWithoutTradesAsBuyerNestedInput
   seller?: Prisma.UserUpdateOneRequiredWithoutTradesAsSellerNestedInput
+  feeEntries?: Prisma.FeeLedgerEntryUpdateManyWithoutTradeNestedInput
 }
 
 export type TradeUncheckedUpdateInput = {
@@ -394,6 +400,7 @@ export type TradeUncheckedUpdateInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  feeEntries?: Prisma.FeeLedgerEntryUncheckedUpdateManyWithoutTradeNestedInput
 }
 
 export type TradeCreateManyInput = {
@@ -489,6 +496,11 @@ export type TradeSumOrderByAggregateInput = {
   price?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
   quoteQuantity?: Prisma.SortOrder
+}
+
+export type TradeScalarRelationFilter = {
+  is?: Prisma.TradeWhereInput
+  isNot?: Prisma.TradeWhereInput
 }
 
 export type TradeCreateNestedManyWithoutBuyerInput = {
@@ -701,6 +713,20 @@ export type TradeUncheckedUpdateManyWithoutSellOrderNestedInput = {
   deleteMany?: Prisma.TradeScalarWhereInput | Prisma.TradeScalarWhereInput[]
 }
 
+export type TradeCreateNestedOneWithoutFeeEntriesInput = {
+  create?: Prisma.XOR<Prisma.TradeCreateWithoutFeeEntriesInput, Prisma.TradeUncheckedCreateWithoutFeeEntriesInput>
+  connectOrCreate?: Prisma.TradeCreateOrConnectWithoutFeeEntriesInput
+  connect?: Prisma.TradeWhereUniqueInput
+}
+
+export type TradeUpdateOneRequiredWithoutFeeEntriesNestedInput = {
+  create?: Prisma.XOR<Prisma.TradeCreateWithoutFeeEntriesInput, Prisma.TradeUncheckedCreateWithoutFeeEntriesInput>
+  connectOrCreate?: Prisma.TradeCreateOrConnectWithoutFeeEntriesInput
+  upsert?: Prisma.TradeUpsertWithoutFeeEntriesInput
+  connect?: Prisma.TradeWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TradeUpdateToOneWithWhereWithoutFeeEntriesInput, Prisma.TradeUpdateWithoutFeeEntriesInput>, Prisma.TradeUncheckedUpdateWithoutFeeEntriesInput>
+}
+
 export type TradeCreateWithoutBuyerInput = {
   id?: string
   price: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -711,6 +737,7 @@ export type TradeCreateWithoutBuyerInput = {
   buyOrder: Prisma.OrderCreateNestedOneWithoutBuyTradesInput
   sellOrder: Prisma.OrderCreateNestedOneWithoutSellTradesInput
   seller: Prisma.UserCreateNestedOneWithoutTradesAsSellerInput
+  feeEntries?: Prisma.FeeLedgerEntryCreateNestedManyWithoutTradeInput
 }
 
 export type TradeUncheckedCreateWithoutBuyerInput = {
@@ -723,6 +750,7 @@ export type TradeUncheckedCreateWithoutBuyerInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteQuantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   createdAt?: Date | string
+  feeEntries?: Prisma.FeeLedgerEntryUncheckedCreateNestedManyWithoutTradeInput
 }
 
 export type TradeCreateOrConnectWithoutBuyerInput = {
@@ -745,6 +773,7 @@ export type TradeCreateWithoutSellerInput = {
   buyOrder: Prisma.OrderCreateNestedOneWithoutBuyTradesInput
   sellOrder: Prisma.OrderCreateNestedOneWithoutSellTradesInput
   buyer: Prisma.UserCreateNestedOneWithoutTradesAsBuyerInput
+  feeEntries?: Prisma.FeeLedgerEntryCreateNestedManyWithoutTradeInput
 }
 
 export type TradeUncheckedCreateWithoutSellerInput = {
@@ -757,6 +786,7 @@ export type TradeUncheckedCreateWithoutSellerInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteQuantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   createdAt?: Date | string
+  feeEntries?: Prisma.FeeLedgerEntryUncheckedCreateNestedManyWithoutTradeInput
 }
 
 export type TradeCreateOrConnectWithoutSellerInput = {
@@ -827,6 +857,7 @@ export type TradeCreateWithoutTradingPairInput = {
   sellOrder: Prisma.OrderCreateNestedOneWithoutSellTradesInput
   buyer: Prisma.UserCreateNestedOneWithoutTradesAsBuyerInput
   seller: Prisma.UserCreateNestedOneWithoutTradesAsSellerInput
+  feeEntries?: Prisma.FeeLedgerEntryCreateNestedManyWithoutTradeInput
 }
 
 export type TradeUncheckedCreateWithoutTradingPairInput = {
@@ -839,6 +870,7 @@ export type TradeUncheckedCreateWithoutTradingPairInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteQuantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   createdAt?: Date | string
+  feeEntries?: Prisma.FeeLedgerEntryUncheckedCreateNestedManyWithoutTradeInput
 }
 
 export type TradeCreateOrConnectWithoutTradingPairInput = {
@@ -877,6 +909,7 @@ export type TradeCreateWithoutBuyOrderInput = {
   sellOrder: Prisma.OrderCreateNestedOneWithoutSellTradesInput
   buyer: Prisma.UserCreateNestedOneWithoutTradesAsBuyerInput
   seller: Prisma.UserCreateNestedOneWithoutTradesAsSellerInput
+  feeEntries?: Prisma.FeeLedgerEntryCreateNestedManyWithoutTradeInput
 }
 
 export type TradeUncheckedCreateWithoutBuyOrderInput = {
@@ -889,6 +922,7 @@ export type TradeUncheckedCreateWithoutBuyOrderInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteQuantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   createdAt?: Date | string
+  feeEntries?: Prisma.FeeLedgerEntryUncheckedCreateNestedManyWithoutTradeInput
 }
 
 export type TradeCreateOrConnectWithoutBuyOrderInput = {
@@ -911,6 +945,7 @@ export type TradeCreateWithoutSellOrderInput = {
   buyOrder: Prisma.OrderCreateNestedOneWithoutBuyTradesInput
   buyer: Prisma.UserCreateNestedOneWithoutTradesAsBuyerInput
   seller: Prisma.UserCreateNestedOneWithoutTradesAsSellerInput
+  feeEntries?: Prisma.FeeLedgerEntryCreateNestedManyWithoutTradeInput
 }
 
 export type TradeUncheckedCreateWithoutSellOrderInput = {
@@ -923,6 +958,7 @@ export type TradeUncheckedCreateWithoutSellOrderInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteQuantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   createdAt?: Date | string
+  feeEntries?: Prisma.FeeLedgerEntryUncheckedCreateNestedManyWithoutTradeInput
 }
 
 export type TradeCreateOrConnectWithoutSellOrderInput = {
@@ -967,6 +1003,74 @@ export type TradeUpdateManyWithWhereWithoutSellOrderInput = {
   data: Prisma.XOR<Prisma.TradeUpdateManyMutationInput, Prisma.TradeUncheckedUpdateManyWithoutSellOrderInput>
 }
 
+export type TradeCreateWithoutFeeEntriesInput = {
+  id?: string
+  price: runtime.Decimal | runtime.DecimalJsLike | number | string
+  quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
+  quoteQuantity: runtime.Decimal | runtime.DecimalJsLike | number | string
+  createdAt?: Date | string
+  tradingPair: Prisma.TradingPairCreateNestedOneWithoutTradesInput
+  buyOrder: Prisma.OrderCreateNestedOneWithoutBuyTradesInput
+  sellOrder: Prisma.OrderCreateNestedOneWithoutSellTradesInput
+  buyer: Prisma.UserCreateNestedOneWithoutTradesAsBuyerInput
+  seller: Prisma.UserCreateNestedOneWithoutTradesAsSellerInput
+}
+
+export type TradeUncheckedCreateWithoutFeeEntriesInput = {
+  id?: string
+  tradingPairId: string
+  buyOrderId: string
+  sellOrderId: string
+  buyerId: string
+  sellerId: string
+  price: runtime.Decimal | runtime.DecimalJsLike | number | string
+  quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
+  quoteQuantity: runtime.Decimal | runtime.DecimalJsLike | number | string
+  createdAt?: Date | string
+}
+
+export type TradeCreateOrConnectWithoutFeeEntriesInput = {
+  where: Prisma.TradeWhereUniqueInput
+  create: Prisma.XOR<Prisma.TradeCreateWithoutFeeEntriesInput, Prisma.TradeUncheckedCreateWithoutFeeEntriesInput>
+}
+
+export type TradeUpsertWithoutFeeEntriesInput = {
+  update: Prisma.XOR<Prisma.TradeUpdateWithoutFeeEntriesInput, Prisma.TradeUncheckedUpdateWithoutFeeEntriesInput>
+  create: Prisma.XOR<Prisma.TradeCreateWithoutFeeEntriesInput, Prisma.TradeUncheckedCreateWithoutFeeEntriesInput>
+  where?: Prisma.TradeWhereInput
+}
+
+export type TradeUpdateToOneWithWhereWithoutFeeEntriesInput = {
+  where?: Prisma.TradeWhereInput
+  data: Prisma.XOR<Prisma.TradeUpdateWithoutFeeEntriesInput, Prisma.TradeUncheckedUpdateWithoutFeeEntriesInput>
+}
+
+export type TradeUpdateWithoutFeeEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  quoteQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  tradingPair?: Prisma.TradingPairUpdateOneRequiredWithoutTradesNestedInput
+  buyOrder?: Prisma.OrderUpdateOneRequiredWithoutBuyTradesNestedInput
+  sellOrder?: Prisma.OrderUpdateOneRequiredWithoutSellTradesNestedInput
+  buyer?: Prisma.UserUpdateOneRequiredWithoutTradesAsBuyerNestedInput
+  seller?: Prisma.UserUpdateOneRequiredWithoutTradesAsSellerNestedInput
+}
+
+export type TradeUncheckedUpdateWithoutFeeEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tradingPairId?: Prisma.StringFieldUpdateOperationsInput | string
+  buyOrderId?: Prisma.StringFieldUpdateOperationsInput | string
+  sellOrderId?: Prisma.StringFieldUpdateOperationsInput | string
+  buyerId?: Prisma.StringFieldUpdateOperationsInput | string
+  sellerId?: Prisma.StringFieldUpdateOperationsInput | string
+  price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  quoteQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type TradeCreateManyBuyerInput = {
   id?: string
   tradingPairId: string
@@ -1001,6 +1105,7 @@ export type TradeUpdateWithoutBuyerInput = {
   buyOrder?: Prisma.OrderUpdateOneRequiredWithoutBuyTradesNestedInput
   sellOrder?: Prisma.OrderUpdateOneRequiredWithoutSellTradesNestedInput
   seller?: Prisma.UserUpdateOneRequiredWithoutTradesAsSellerNestedInput
+  feeEntries?: Prisma.FeeLedgerEntryUpdateManyWithoutTradeNestedInput
 }
 
 export type TradeUncheckedUpdateWithoutBuyerInput = {
@@ -1013,6 +1118,7 @@ export type TradeUncheckedUpdateWithoutBuyerInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  feeEntries?: Prisma.FeeLedgerEntryUncheckedUpdateManyWithoutTradeNestedInput
 }
 
 export type TradeUncheckedUpdateManyWithoutBuyerInput = {
@@ -1037,6 +1143,7 @@ export type TradeUpdateWithoutSellerInput = {
   buyOrder?: Prisma.OrderUpdateOneRequiredWithoutBuyTradesNestedInput
   sellOrder?: Prisma.OrderUpdateOneRequiredWithoutSellTradesNestedInput
   buyer?: Prisma.UserUpdateOneRequiredWithoutTradesAsBuyerNestedInput
+  feeEntries?: Prisma.FeeLedgerEntryUpdateManyWithoutTradeNestedInput
 }
 
 export type TradeUncheckedUpdateWithoutSellerInput = {
@@ -1049,6 +1156,7 @@ export type TradeUncheckedUpdateWithoutSellerInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  feeEntries?: Prisma.FeeLedgerEntryUncheckedUpdateManyWithoutTradeNestedInput
 }
 
 export type TradeUncheckedUpdateManyWithoutSellerInput = {
@@ -1085,6 +1193,7 @@ export type TradeUpdateWithoutTradingPairInput = {
   sellOrder?: Prisma.OrderUpdateOneRequiredWithoutSellTradesNestedInput
   buyer?: Prisma.UserUpdateOneRequiredWithoutTradesAsBuyerNestedInput
   seller?: Prisma.UserUpdateOneRequiredWithoutTradesAsSellerNestedInput
+  feeEntries?: Prisma.FeeLedgerEntryUpdateManyWithoutTradeNestedInput
 }
 
 export type TradeUncheckedUpdateWithoutTradingPairInput = {
@@ -1097,6 +1206,7 @@ export type TradeUncheckedUpdateWithoutTradingPairInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  feeEntries?: Prisma.FeeLedgerEntryUncheckedUpdateManyWithoutTradeNestedInput
 }
 
 export type TradeUncheckedUpdateManyWithoutTradingPairInput = {
@@ -1145,6 +1255,7 @@ export type TradeUpdateWithoutBuyOrderInput = {
   sellOrder?: Prisma.OrderUpdateOneRequiredWithoutSellTradesNestedInput
   buyer?: Prisma.UserUpdateOneRequiredWithoutTradesAsBuyerNestedInput
   seller?: Prisma.UserUpdateOneRequiredWithoutTradesAsSellerNestedInput
+  feeEntries?: Prisma.FeeLedgerEntryUpdateManyWithoutTradeNestedInput
 }
 
 export type TradeUncheckedUpdateWithoutBuyOrderInput = {
@@ -1157,6 +1268,7 @@ export type TradeUncheckedUpdateWithoutBuyOrderInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  feeEntries?: Prisma.FeeLedgerEntryUncheckedUpdateManyWithoutTradeNestedInput
 }
 
 export type TradeUncheckedUpdateManyWithoutBuyOrderInput = {
@@ -1181,6 +1293,7 @@ export type TradeUpdateWithoutSellOrderInput = {
   buyOrder?: Prisma.OrderUpdateOneRequiredWithoutBuyTradesNestedInput
   buyer?: Prisma.UserUpdateOneRequiredWithoutTradesAsBuyerNestedInput
   seller?: Prisma.UserUpdateOneRequiredWithoutTradesAsSellerNestedInput
+  feeEntries?: Prisma.FeeLedgerEntryUpdateManyWithoutTradeNestedInput
 }
 
 export type TradeUncheckedUpdateWithoutSellOrderInput = {
@@ -1193,6 +1306,7 @@ export type TradeUncheckedUpdateWithoutSellOrderInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  feeEntries?: Prisma.FeeLedgerEntryUncheckedUpdateManyWithoutTradeNestedInput
 }
 
 export type TradeUncheckedUpdateManyWithoutSellOrderInput = {
@@ -1207,6 +1321,35 @@ export type TradeUncheckedUpdateManyWithoutSellOrderInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
+
+/**
+ * Count Type TradeCountOutputType
+ */
+
+export type TradeCountOutputType = {
+  feeEntries: number
+}
+
+export type TradeCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  feeEntries?: boolean | TradeCountOutputTypeCountFeeEntriesArgs
+}
+
+/**
+ * TradeCountOutputType without action
+ */
+export type TradeCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the TradeCountOutputType
+   */
+  select?: Prisma.TradeCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * TradeCountOutputType without action
+ */
+export type TradeCountOutputTypeCountFeeEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FeeLedgerEntryWhereInput
+}
 
 
 export type TradeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1225,6 +1368,8 @@ export type TradeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   sellOrder?: boolean | Prisma.OrderDefaultArgs<ExtArgs>
   buyer?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   seller?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  feeEntries?: boolean | Prisma.Trade$feeEntriesArgs<ExtArgs>
+  _count?: boolean | Prisma.TradeCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["trade"]>
 
 export type TradeSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1283,6 +1428,8 @@ export type TradeInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   sellOrder?: boolean | Prisma.OrderDefaultArgs<ExtArgs>
   buyer?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   seller?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  feeEntries?: boolean | Prisma.Trade$feeEntriesArgs<ExtArgs>
+  _count?: boolean | Prisma.TradeCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TradeIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   tradingPair?: boolean | Prisma.TradingPairDefaultArgs<ExtArgs>
@@ -1307,6 +1454,7 @@ export type $TradePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     sellOrder: Prisma.$OrderPayload<ExtArgs>
     buyer: Prisma.$UserPayload<ExtArgs>
     seller: Prisma.$UserPayload<ExtArgs>
+    feeEntries: Prisma.$FeeLedgerEntryPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1718,6 +1866,7 @@ export interface Prisma__TradeClient<T, Null = never, ExtArgs extends runtime.Ty
   sellOrder<T extends Prisma.OrderDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OrderDefaultArgs<ExtArgs>>): Prisma.Prisma__OrderClient<runtime.Types.Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   buyer<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   seller<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  feeEntries<T extends Prisma.Trade$feeEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Trade$feeEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FeeLedgerEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2155,6 +2304,30 @@ export type TradeDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Interna
    * Limit how many Trades to delete.
    */
   limit?: number
+}
+
+/**
+ * Trade.feeEntries
+ */
+export type Trade$feeEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FeeLedgerEntry
+   */
+  select?: Prisma.FeeLedgerEntrySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FeeLedgerEntry
+   */
+  omit?: Prisma.FeeLedgerEntryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FeeLedgerEntryInclude<ExtArgs> | null
+  where?: Prisma.FeeLedgerEntryWhereInput
+  orderBy?: Prisma.FeeLedgerEntryOrderByWithRelationInput | Prisma.FeeLedgerEntryOrderByWithRelationInput[]
+  cursor?: Prisma.FeeLedgerEntryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FeeLedgerEntryScalarFieldEnum | Prisma.FeeLedgerEntryScalarFieldEnum[]
 }
 
 /**

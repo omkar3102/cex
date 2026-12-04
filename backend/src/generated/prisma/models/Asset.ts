@@ -235,6 +235,7 @@ export type AssetWhereInput = {
   wallets?: Prisma.WalletListRelationFilter
   baseTradingPairs?: Prisma.TradingPairListRelationFilter
   quoteTradingPairs?: Prisma.TradingPairListRelationFilter
+  exchangeFeeWallet?: Prisma.XOR<Prisma.ExchangeFeeWalletNullableScalarRelationFilter, Prisma.ExchangeFeeWalletWhereInput> | null
 }
 
 export type AssetOrderByWithRelationInput = {
@@ -248,6 +249,7 @@ export type AssetOrderByWithRelationInput = {
   wallets?: Prisma.WalletOrderByRelationAggregateInput
   baseTradingPairs?: Prisma.TradingPairOrderByRelationAggregateInput
   quoteTradingPairs?: Prisma.TradingPairOrderByRelationAggregateInput
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletOrderByWithRelationInput
 }
 
 export type AssetWhereUniqueInput = Prisma.AtLeast<{
@@ -264,6 +266,7 @@ export type AssetWhereUniqueInput = Prisma.AtLeast<{
   wallets?: Prisma.WalletListRelationFilter
   baseTradingPairs?: Prisma.TradingPairListRelationFilter
   quoteTradingPairs?: Prisma.TradingPairListRelationFilter
+  exchangeFeeWallet?: Prisma.XOR<Prisma.ExchangeFeeWalletNullableScalarRelationFilter, Prisma.ExchangeFeeWalletWhereInput> | null
 }, "id" | "symbol">
 
 export type AssetOrderByWithAggregationInput = {
@@ -305,6 +308,7 @@ export type AssetCreateInput = {
   wallets?: Prisma.WalletCreateNestedManyWithoutAssetInput
   baseTradingPairs?: Prisma.TradingPairCreateNestedManyWithoutBaseAssetInput
   quoteTradingPairs?: Prisma.TradingPairCreateNestedManyWithoutQuoteAssetInput
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletCreateNestedOneWithoutAssetInput
 }
 
 export type AssetUncheckedCreateInput = {
@@ -318,6 +322,7 @@ export type AssetUncheckedCreateInput = {
   wallets?: Prisma.WalletUncheckedCreateNestedManyWithoutAssetInput
   baseTradingPairs?: Prisma.TradingPairUncheckedCreateNestedManyWithoutBaseAssetInput
   quoteTradingPairs?: Prisma.TradingPairUncheckedCreateNestedManyWithoutQuoteAssetInput
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletUncheckedCreateNestedOneWithoutAssetInput
 }
 
 export type AssetUpdateInput = {
@@ -331,6 +336,7 @@ export type AssetUpdateInput = {
   wallets?: Prisma.WalletUpdateManyWithoutAssetNestedInput
   baseTradingPairs?: Prisma.TradingPairUpdateManyWithoutBaseAssetNestedInput
   quoteTradingPairs?: Prisma.TradingPairUpdateManyWithoutQuoteAssetNestedInput
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateInput = {
@@ -344,6 +350,7 @@ export type AssetUncheckedUpdateInput = {
   wallets?: Prisma.WalletUncheckedUpdateManyWithoutAssetNestedInput
   baseTradingPairs?: Prisma.TradingPairUncheckedUpdateManyWithoutBaseAssetNestedInput
   quoteTradingPairs?: Prisma.TradingPairUncheckedUpdateManyWithoutQuoteAssetNestedInput
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletUncheckedUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetCreateManyInput = {
@@ -473,6 +480,20 @@ export type AssetUpdateOneRequiredWithoutQuoteTradingPairsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.AssetUpdateToOneWithWhereWithoutQuoteTradingPairsInput, Prisma.AssetUpdateWithoutQuoteTradingPairsInput>, Prisma.AssetUncheckedUpdateWithoutQuoteTradingPairsInput>
 }
 
+export type AssetCreateNestedOneWithoutExchangeFeeWalletInput = {
+  create?: Prisma.XOR<Prisma.AssetCreateWithoutExchangeFeeWalletInput, Prisma.AssetUncheckedCreateWithoutExchangeFeeWalletInput>
+  connectOrCreate?: Prisma.AssetCreateOrConnectWithoutExchangeFeeWalletInput
+  connect?: Prisma.AssetWhereUniqueInput
+}
+
+export type AssetUpdateOneRequiredWithoutExchangeFeeWalletNestedInput = {
+  create?: Prisma.XOR<Prisma.AssetCreateWithoutExchangeFeeWalletInput, Prisma.AssetUncheckedCreateWithoutExchangeFeeWalletInput>
+  connectOrCreate?: Prisma.AssetCreateOrConnectWithoutExchangeFeeWalletInput
+  upsert?: Prisma.AssetUpsertWithoutExchangeFeeWalletInput
+  connect?: Prisma.AssetWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AssetUpdateToOneWithWhereWithoutExchangeFeeWalletInput, Prisma.AssetUpdateWithoutExchangeFeeWalletInput>, Prisma.AssetUncheckedUpdateWithoutExchangeFeeWalletInput>
+}
+
 export type AssetCreateWithoutWalletsInput = {
   id?: string
   symbol: string
@@ -483,6 +504,7 @@ export type AssetCreateWithoutWalletsInput = {
   updatedAt?: Date | string
   baseTradingPairs?: Prisma.TradingPairCreateNestedManyWithoutBaseAssetInput
   quoteTradingPairs?: Prisma.TradingPairCreateNestedManyWithoutQuoteAssetInput
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletCreateNestedOneWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutWalletsInput = {
@@ -495,6 +517,7 @@ export type AssetUncheckedCreateWithoutWalletsInput = {
   updatedAt?: Date | string
   baseTradingPairs?: Prisma.TradingPairUncheckedCreateNestedManyWithoutBaseAssetInput
   quoteTradingPairs?: Prisma.TradingPairUncheckedCreateNestedManyWithoutQuoteAssetInput
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletUncheckedCreateNestedOneWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutWalletsInput = {
@@ -523,6 +546,7 @@ export type AssetUpdateWithoutWalletsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baseTradingPairs?: Prisma.TradingPairUpdateManyWithoutBaseAssetNestedInput
   quoteTradingPairs?: Prisma.TradingPairUpdateManyWithoutQuoteAssetNestedInput
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutWalletsInput = {
@@ -535,6 +559,7 @@ export type AssetUncheckedUpdateWithoutWalletsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   baseTradingPairs?: Prisma.TradingPairUncheckedUpdateManyWithoutBaseAssetNestedInput
   quoteTradingPairs?: Prisma.TradingPairUncheckedUpdateManyWithoutQuoteAssetNestedInput
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletUncheckedUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetCreateWithoutBaseTradingPairsInput = {
@@ -547,6 +572,7 @@ export type AssetCreateWithoutBaseTradingPairsInput = {
   updatedAt?: Date | string
   wallets?: Prisma.WalletCreateNestedManyWithoutAssetInput
   quoteTradingPairs?: Prisma.TradingPairCreateNestedManyWithoutQuoteAssetInput
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletCreateNestedOneWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutBaseTradingPairsInput = {
@@ -559,6 +585,7 @@ export type AssetUncheckedCreateWithoutBaseTradingPairsInput = {
   updatedAt?: Date | string
   wallets?: Prisma.WalletUncheckedCreateNestedManyWithoutAssetInput
   quoteTradingPairs?: Prisma.TradingPairUncheckedCreateNestedManyWithoutQuoteAssetInput
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletUncheckedCreateNestedOneWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutBaseTradingPairsInput = {
@@ -576,6 +603,7 @@ export type AssetCreateWithoutQuoteTradingPairsInput = {
   updatedAt?: Date | string
   wallets?: Prisma.WalletCreateNestedManyWithoutAssetInput
   baseTradingPairs?: Prisma.TradingPairCreateNestedManyWithoutBaseAssetInput
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletCreateNestedOneWithoutAssetInput
 }
 
 export type AssetUncheckedCreateWithoutQuoteTradingPairsInput = {
@@ -588,6 +616,7 @@ export type AssetUncheckedCreateWithoutQuoteTradingPairsInput = {
   updatedAt?: Date | string
   wallets?: Prisma.WalletUncheckedCreateNestedManyWithoutAssetInput
   baseTradingPairs?: Prisma.TradingPairUncheckedCreateNestedManyWithoutBaseAssetInput
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletUncheckedCreateNestedOneWithoutAssetInput
 }
 
 export type AssetCreateOrConnectWithoutQuoteTradingPairsInput = {
@@ -616,6 +645,7 @@ export type AssetUpdateWithoutBaseTradingPairsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   wallets?: Prisma.WalletUpdateManyWithoutAssetNestedInput
   quoteTradingPairs?: Prisma.TradingPairUpdateManyWithoutQuoteAssetNestedInput
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutBaseTradingPairsInput = {
@@ -628,6 +658,7 @@ export type AssetUncheckedUpdateWithoutBaseTradingPairsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   wallets?: Prisma.WalletUncheckedUpdateManyWithoutAssetNestedInput
   quoteTradingPairs?: Prisma.TradingPairUncheckedUpdateManyWithoutQuoteAssetNestedInput
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletUncheckedUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUpsertWithoutQuoteTradingPairsInput = {
@@ -651,6 +682,7 @@ export type AssetUpdateWithoutQuoteTradingPairsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   wallets?: Prisma.WalletUpdateManyWithoutAssetNestedInput
   baseTradingPairs?: Prisma.TradingPairUpdateManyWithoutBaseAssetNestedInput
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletUpdateOneWithoutAssetNestedInput
 }
 
 export type AssetUncheckedUpdateWithoutQuoteTradingPairsInput = {
@@ -663,6 +695,75 @@ export type AssetUncheckedUpdateWithoutQuoteTradingPairsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   wallets?: Prisma.WalletUncheckedUpdateManyWithoutAssetNestedInput
   baseTradingPairs?: Prisma.TradingPairUncheckedUpdateManyWithoutBaseAssetNestedInput
+  exchangeFeeWallet?: Prisma.ExchangeFeeWalletUncheckedUpdateOneWithoutAssetNestedInput
+}
+
+export type AssetCreateWithoutExchangeFeeWalletInput = {
+  id?: string
+  symbol: string
+  name: string
+  decimals: number
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  wallets?: Prisma.WalletCreateNestedManyWithoutAssetInput
+  baseTradingPairs?: Prisma.TradingPairCreateNestedManyWithoutBaseAssetInput
+  quoteTradingPairs?: Prisma.TradingPairCreateNestedManyWithoutQuoteAssetInput
+}
+
+export type AssetUncheckedCreateWithoutExchangeFeeWalletInput = {
+  id?: string
+  symbol: string
+  name: string
+  decimals: number
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  wallets?: Prisma.WalletUncheckedCreateNestedManyWithoutAssetInput
+  baseTradingPairs?: Prisma.TradingPairUncheckedCreateNestedManyWithoutBaseAssetInput
+  quoteTradingPairs?: Prisma.TradingPairUncheckedCreateNestedManyWithoutQuoteAssetInput
+}
+
+export type AssetCreateOrConnectWithoutExchangeFeeWalletInput = {
+  where: Prisma.AssetWhereUniqueInput
+  create: Prisma.XOR<Prisma.AssetCreateWithoutExchangeFeeWalletInput, Prisma.AssetUncheckedCreateWithoutExchangeFeeWalletInput>
+}
+
+export type AssetUpsertWithoutExchangeFeeWalletInput = {
+  update: Prisma.XOR<Prisma.AssetUpdateWithoutExchangeFeeWalletInput, Prisma.AssetUncheckedUpdateWithoutExchangeFeeWalletInput>
+  create: Prisma.XOR<Prisma.AssetCreateWithoutExchangeFeeWalletInput, Prisma.AssetUncheckedCreateWithoutExchangeFeeWalletInput>
+  where?: Prisma.AssetWhereInput
+}
+
+export type AssetUpdateToOneWithWhereWithoutExchangeFeeWalletInput = {
+  where?: Prisma.AssetWhereInput
+  data: Prisma.XOR<Prisma.AssetUpdateWithoutExchangeFeeWalletInput, Prisma.AssetUncheckedUpdateWithoutExchangeFeeWalletInput>
+}
+
+export type AssetUpdateWithoutExchangeFeeWalletInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  symbol?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  decimals?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  wallets?: Prisma.WalletUpdateManyWithoutAssetNestedInput
+  baseTradingPairs?: Prisma.TradingPairUpdateManyWithoutBaseAssetNestedInput
+  quoteTradingPairs?: Prisma.TradingPairUpdateManyWithoutQuoteAssetNestedInput
+}
+
+export type AssetUncheckedUpdateWithoutExchangeFeeWalletInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  symbol?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  decimals?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  wallets?: Prisma.WalletUncheckedUpdateManyWithoutAssetNestedInput
+  baseTradingPairs?: Prisma.TradingPairUncheckedUpdateManyWithoutBaseAssetNestedInput
+  quoteTradingPairs?: Prisma.TradingPairUncheckedUpdateManyWithoutQuoteAssetNestedInput
 }
 
 
@@ -725,6 +826,7 @@ export type AssetSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   wallets?: boolean | Prisma.Asset$walletsArgs<ExtArgs>
   baseTradingPairs?: boolean | Prisma.Asset$baseTradingPairsArgs<ExtArgs>
   quoteTradingPairs?: boolean | Prisma.Asset$quoteTradingPairsArgs<ExtArgs>
+  exchangeFeeWallet?: boolean | Prisma.Asset$exchangeFeeWalletArgs<ExtArgs>
   _count?: boolean | Prisma.AssetCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["asset"]>
 
@@ -763,6 +865,7 @@ export type AssetInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   wallets?: boolean | Prisma.Asset$walletsArgs<ExtArgs>
   baseTradingPairs?: boolean | Prisma.Asset$baseTradingPairsArgs<ExtArgs>
   quoteTradingPairs?: boolean | Prisma.Asset$quoteTradingPairsArgs<ExtArgs>
+  exchangeFeeWallet?: boolean | Prisma.Asset$exchangeFeeWalletArgs<ExtArgs>
   _count?: boolean | Prisma.AssetCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type AssetIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -774,6 +877,7 @@ export type $AssetPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     wallets: Prisma.$WalletPayload<ExtArgs>[]
     baseTradingPairs: Prisma.$TradingPairPayload<ExtArgs>[]
     quoteTradingPairs: Prisma.$TradingPairPayload<ExtArgs>[]
+    exchangeFeeWallet: Prisma.$ExchangeFeeWalletPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1180,6 +1284,7 @@ export interface Prisma__AssetClient<T, Null = never, ExtArgs extends runtime.Ty
   wallets<T extends Prisma.Asset$walletsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$walletsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WalletPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   baseTradingPairs<T extends Prisma.Asset$baseTradingPairsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$baseTradingPairsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TradingPairPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   quoteTradingPairs<T extends Prisma.Asset$quoteTradingPairsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$quoteTradingPairsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TradingPairPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  exchangeFeeWallet<T extends Prisma.Asset$exchangeFeeWalletArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Asset$exchangeFeeWalletArgs<ExtArgs>>): Prisma.Prisma__ExchangeFeeWalletClient<runtime.Types.Result.GetResult<Prisma.$ExchangeFeeWalletPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1678,6 +1783,25 @@ export type Asset$quoteTradingPairsArgs<ExtArgs extends runtime.Types.Extensions
   take?: number
   skip?: number
   distinct?: Prisma.TradingPairScalarFieldEnum | Prisma.TradingPairScalarFieldEnum[]
+}
+
+/**
+ * Asset.exchangeFeeWallet
+ */
+export type Asset$exchangeFeeWalletArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ExchangeFeeWallet
+   */
+  select?: Prisma.ExchangeFeeWalletSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ExchangeFeeWallet
+   */
+  omit?: Prisma.ExchangeFeeWalletOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ExchangeFeeWalletInclude<ExtArgs> | null
+  where?: Prisma.ExchangeFeeWalletWhereInput
 }
 
 /**

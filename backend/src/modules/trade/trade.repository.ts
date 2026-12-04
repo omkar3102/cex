@@ -63,3 +63,69 @@ export const findTradeByUser = async (
         }
     })
 }
+
+export const findTickerDataByTradingPair = async (
+    tradingPairId: string,
+    startTime: Date,
+) => {
+    const [latestTrade, firstTrade, statistics] = await Promise.all([
+
+        //Latest executed trade
+        prisma.trade.findFirst({
+            where: {
+                tradingPairId,
+            },
+            orderBy: [
+                { createdAt: "desc" },
+                {id: "desc"},
+            ],
+            select: {
+                price: true,
+                createdAt: true,
+            },
+        }),
+
+        //Earliest trade within the last 24 hours
+        prisma.trade.findFirst({
+            where: {
+                tradingPairId,
+                createdAt: {
+                    gte: startTime,
+                }
+            },
+            orderBy: [
+                { createdAt: "asc" },
+                {id: "asc"},
+            ],
+            select: {
+                price: true,
+            },
+        }),
+
+        //24 hour market statistics
+        prisma.trade.aggregate({
+            where: {
+                tradingPairId,
+                createdAt: {
+                    gte: startTime,
+                }
+            },
+            _sum: {
+                quantity: true,
+                quoteQuantity: true,
+            },
+            _max: {
+                price: true,
+            },
+            _min: {
+                price: true,
+            },
+        }),
+    ]);
+
+    return {
+        latestTrade,
+        firstTrade,
+        statistics,
+    }
+}
