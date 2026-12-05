@@ -1,4 +1,6 @@
 import { Prisma } from "../../generated/prisma/client.js";
+import { calculateTradingFee } from "../fee/fee-wallet.service.js";
+import { collectTradingFee } from "../fee/fee-wallet.repository.js";
 
 export const findSettlementWallet = async (
     tx: Prisma.TransactionClient,
@@ -109,6 +111,8 @@ const applySettlementMovement = async (
 export const settleTrade = async (
     tx: Prisma.TransactionClient,
     tradeId: string,
+    buyerRole: "MAKER" | "TAKER",
+    sellerRole: "MAKER" | "TAKER",
 ) => {
     //1. Fetch trade, orders, and trading pair
     const trade = await tx.trade.findUnique({
@@ -133,6 +137,14 @@ export const settleTrade = async (
     }
 
     const { buyOrder, sellOrder, tradingPair } = trade;
+
+    if(
+        !["MAKER", "TAKER"].includes(buyerRole) ||
+        !["MAKER", "TAKER"].includes(sellerRole) ||
+        buyerRole === sellerRole
+    ) {
+        throw new Error("INVALID_TRADE_FEE_ROLES");
+    }
 
     //2. Validate trade relationships
     // if(
@@ -238,6 +250,34 @@ buyOrder.filledQuantity.gt(buyOrder.quantity)) {
         throw new Error("INVALID_PRICE_IMPROVEMENT");
     }
 
+    //Calculate buyer and seller trading fees
+    const buyerFee = calculateTradingFee(
+        trade.quantity,
+        buyerRole,
+        tradingPair.baseAsset.decimals
+    );
+
+    const sellerFee = calculateTradingFee(
+        trade.quoteQuantity,
+        sellerRole,
+        tradingPair.quoteAsset.decimals
+    );
+
+    //Calculate net amounts received by traders
+    const buyerNetAmount = trade.quantity.sub(buyerFee);
+
+    const sellerNetAmount = trade.quoteQuantity.sub(sellerFee);
+
+    if(
+       buyerFee.isNegative() ||
+       sellerFee.isNegative() ||
+       buyerFee.gt(trade.quantity) ||
+       sellerFee.gt(trade.quoteQuantity) ||
+       buyerNetAmount.isNegative() ||
+       sellerNetAmount.isNegative()) {
+        throw new Error("INVALID_NET_SETTLEMENT_AMOUNT");
+    }
+
     //5. Find all four wallets
     const buyerBaseWallet = await findSettlementWallet(
         tx,
@@ -266,7 +306,7 @@ buyOrder.filledQuantity.gt(buyOrder.quantity)) {
     //6. Buyer receives base asset
     await applySettlementMovement(tx, {
         walletId: buyerBaseWallet.id,
-        availableDelta: trade.quantity,
+        availableDelta: buyerNetAmount,
         lockedDelta: new Prisma.Decimal(0),
         idempotencyKey: `${trade.id}:BUY:BASE`,
         tradeId: trade.id,
@@ -293,12 +333,34 @@ buyOrder.filledQuantity.gt(buyOrder.quantity)) {
     //9. Seller receives quote asset
     await applySettlementMovement(tx, {
         walletId: sellerQuoteAsset.id,
-        availableDelta: trade.quoteQuantity,
+        availableDelta: sellerNetAmount,
         lockedDelta: new Prisma.Decimal(0),
         idempotencyKey: `${trade.id}:SELL:QUOTE`,
         tradeId: trade.id,
     });
 
+    //Collect buyer's fee in base asset
+    await collectTradingFee({
+        tx,
+        assetId: tradingPair.baseAssetId,
+        tradeId: trade.id,
+        traderId: trade.buyerId,
+        role: buyerRole,
+        amount: buyerFee,
+        idempotencyKey: `${trade.id}:BUY:FEE`
+    });
+
+    // Collect seller's fee in quote asset
+    await collectTradingFee({
+        tx,
+        assetId: tradingPair.quoteAssetId,
+        tradeId: trade.id,
+        traderId: trade.sellerId,
+        role: sellerRole,
+        amount: sellerFee,
+        idempotencyKey: `${trade.id}:SELL:FEE`,
+    });
+    
     return {
         tradeId: trade.id,
         buyerId: trade.buyerId,

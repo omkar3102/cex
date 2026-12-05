@@ -46,6 +46,26 @@ export const executePlannedMatches = async (
             throw new Error("ORDER_NOT_EXECUTABLE");
         }
 
+        //Validate maker and taker order identification
+        const validateMakerTakerPair = 
+        (
+            match.makeOrderId === buyOrder.id &&
+            match.takeOrderId === sellOrder.id
+        ) ||
+        (
+            match.makeOrderId === sellOrder.id &&
+            match.takeOrderId === buyOrder.id
+        );
+
+        if(!validateMakerTakerPair) {
+            throw new Error("INVALID_MAKER_TAKER_ORDERS");
+        }
+
+        const buyerRole = 
+              match.makeOrderId === buyOrder.id ? "MAKER" : "TAKER";
+
+        const sellerRole = 
+              match.makeOrderId === sellOrder.id ? "MAKER" : "TAKER"
         //3. Validate execution values
         if(
             match.quantity.lte(0) ||
@@ -152,7 +172,12 @@ export const executePlannedMatches = async (
         });
 
         //Settle the trade within the same transaction
-        await settleTrade(tx, trade.id);
+        await settleTrade(
+            tx,
+            trade.id,
+            buyerRole,
+            sellerRole
+        );
 
         executedTrades.push(trade);
     }
