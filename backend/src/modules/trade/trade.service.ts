@@ -49,19 +49,31 @@ export const getUserTradeHistory = async (
     }
 
     const trades = await findTradeByUser(userId, limit);
-
+    
     return {
-        trades: trades.map((trade) => ({
-            id: trade.id,
-            symbol: trade.tradingPair.symbol,
-            side: trade.buyerId === userId ? "BUY" : "SELL",
-            price: trade.price.toString(),
-            quantity: trade.quantity.toString(),
-            quoteQuantity: trade.quoteQuantity.toString(),
-            createdAt: trade.createdAt,
-        })),
-    }
-}
+        trades: trades.map((trade) => {
+        const isBuyer = trade.buyerId === userId;
+    return {
+        id: trade.id,
+        symbol: trade.tradingPair.symbol,
+        side: isBuyer ? "BUY" : "SELL",
+        role: isBuyer ? trade.buyerRole : trade.sellerRole,
+        price: trade.price.toString(),
+        quantity: trade.quantity.toString(),
+        quoteQuantity: trade.quoteQuantity.toString(),
+        fee: {
+            asset: isBuyer
+                ? trade.tradingPair.baseAsset.symbol
+                : trade.tradingPair.quoteAsset.symbol,
+            amount: (
+                isBuyer ? trade.buyerFee : trade.sellerFee
+            )?.toString() ?? null,
+        },
+        createdAt: trade.createdAt,
+    };
+    }),
+};
+};
 
 export const getMarketTicker = async (
     symbol: string

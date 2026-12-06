@@ -1209,6 +1209,7 @@ export const UserScalarFieldEnum = {
   id: 'id',
   email: 'email',
   password: 'password',
+  role: 'role',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1313,7 +1314,11 @@ export const TradeScalarFieldEnum = {
   price: 'price',
   quantity: 'quantity',
   quoteQuantity: 'quoteQuantity',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  buyerRole: 'buyerRole',
+  sellerRole: 'sellerRole',
+  buyerFee: 'buyerFee',
+  sellerFee: 'sellerFee'
 } as const
 
 export type TradeScalarFieldEnum = (typeof TradeScalarFieldEnum)[keyof typeof TradeScalarFieldEnum]
@@ -1389,6 +1394,20 @@ export type ListStringFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaMod
 
 
 /**
+ * Reference to a field of type 'UserRole'
+ */
+export type EnumUserRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UserRole'>
+    
+
+
+/**
+ * Reference to a field of type 'UserRole[]'
+ */
+export type ListEnumUserRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UserRole[]'>
+    
+
+
+/**
  * Reference to a field of type 'DateTime'
  */
 export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
@@ -1434,6 +1453,20 @@ export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
  * Reference to a field of type 'Decimal[]'
  */
 export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal[]'>
+    
+
+
+/**
+ * Reference to a field of type 'TradeRole'
+ */
+export type EnumTradeRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TradeRole'>
+    
+
+
+/**
+ * Reference to a field of type 'TradeRole[]'
+ */
+export type ListEnumTradeRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TradeRole[]'>
     
 
 

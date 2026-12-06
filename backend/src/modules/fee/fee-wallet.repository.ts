@@ -1,3 +1,4 @@
+import { prisma } from "../../db/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
 
 export const findFeeWalletByAsset = async (
@@ -60,17 +61,17 @@ export const collectTradingFee = async({
     if(existingEntry) {
         const feeWallet = await tx.exchangeFeeWallet.findUnique({
             where: { id: existingEntry.feeWalletId },
-            select: { id: true, assetId: true},
+            select: { assetId: true},
         });
 
-        const samOperation = 
+        const sameOperation = 
            existingEntry.tradeId === tradeId &&
-              existingEntry.traderId === traderId &&
-                existingEntry.role === role &&
-                existingEntry.amount.eq(amount) &&
-                feeWallet?.assetId === assetId;
+            existingEntry.traderId === traderId &&
+            existingEntry.role === role &&
+            existingEntry.amount.eq(amount) &&
+            feeWallet?.assetId === assetId;
 
-        if(!samOperation) {
+        if(!sameOperation) {
             throw new Error("FEE_IDEMPOTENCY_CONFLICT");
         }
         return existingEntry;
@@ -101,3 +102,22 @@ export const collectTradingFee = async({
     
     return feeEntry;
 }
+
+export const findAllFeeWalletBalances = async () => {
+    return prisma.exchangeFeeWallet.findMany({
+        orderBy: {
+            asset: {
+                symbol: "asc",
+            },
+        },
+        select: {
+            id: true,
+            balance: true,
+            asset: {
+                select: {
+                    symbol: true,
+                },
+            },
+        },
+    });
+};

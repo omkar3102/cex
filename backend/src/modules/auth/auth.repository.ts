@@ -68,3 +68,14 @@ export const createUserWithWallets = async (
         return user
     })
 }
+
+export const findUserRoleById = async (userId: string) => {
+    return prisma.user.findUnique({
+        where: {
+            id: userId,
+        },
+        select: {
+            role: true,
+        }
+    })
+}

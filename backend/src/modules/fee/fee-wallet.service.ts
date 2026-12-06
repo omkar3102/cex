@@ -1,5 +1,7 @@
 import { Prisma } from "../../generated/prisma/client.js";
 
+import { findAllFeeWalletBalances } from "./fee-wallet.repository.js";
+
 export type FeeRole = "MAKER" | "TAKER";
 
 const FEE_RATES: Record<FeeRole, Prisma.Decimal> = {
@@ -30,3 +32,15 @@ export const calculateTradingFee = (
     
     return fee;
 }
+
+export const getFeeWalletBalances = async () => {
+    const feeWallets = await findAllFeeWalletBalances();
+
+    return {
+        wallets: feeWallets.map((wallet) => ({
+            asset: wallet.asset.symbol,
+            balance: wallet.balance.toString(),
+        })),
+    };
+
+};

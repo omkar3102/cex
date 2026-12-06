@@ -18,6 +18,8 @@ export type PlannedMatch = {
     price: Prisma.Decimal;
     quantity: Prisma.Decimal;
     quoteQuantity: Prisma.Decimal;
+    makeOrderId: string;
+    takeOrderId: string;
 };
 
 
@@ -133,6 +135,13 @@ export const calculateMatches =  (
             price: executionPrice,
             quantity: executedQuantity,
             quoteQuantity,
+
+            //Maker = resting order
+            makeOrderId: restingOrder.id,
+
+            //Taker = incoming order
+            takeOrderId: incomingOrder.id,
+
         });
 
         incomingRemaining = incomingRemaining.sub(

@@ -9,7 +9,17 @@
 * 🟢 You can import this file directly.
 */
 
+export const TradeRole = {
+  MAKER: 'MAKER',
+  TAKER: 'TAKER'
+} as const
+
+export type TradeRole = (typeof TradeRole)[keyof typeof TradeRole]
 
 
-// This file is empty because there are no enums in the schema.
-export {}
+export const UserRole = {
+  USER: 'USER',
+  ADMIN: 'ADMIN'
+} as const
+
+export type UserRole = (typeof UserRole)[keyof typeof UserRole]
