@@ -1,3 +1,4 @@
+import { prisma } from "../../db/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
 
 export const findFeeWalletByAsset = async (
@@ -101,3 +102,22 @@ export const collectTradingFee = async({
     
     return feeEntry;
 }
+
+export const findAllFeeWalletBalances = async () => {
+    return prisma.exchangeFeeWallet.findMany({
+        orderBy: {
+            asset: {
+                symbol: "asc",
+            },
+        },
+        select: {
+            id: true,
+            balance: true,
+            asset: {
+                select: {
+                    symbol: true,
+                },
+            },
+        },
+    });
+};

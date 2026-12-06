@@ -9,6 +9,7 @@ import tradingPairRouter from "./modules/trading-pair/trading-pair-route.js"
 import cookieParser from 'cookie-parser';
 import orderRouter from "./modules/order/order.route.js";
 import tradeRouter from "./modules/trade/trade.route.js";
+import feeWalletRoutes from "./modules/fee/fee-wallet.route.js";
 const app = express();
 
 app.use(cors({
@@ -22,6 +23,7 @@ app.use(cookieParser());
 
 app.use('/api/auth', authRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/admin/fee-wallets", feeWalletRoutes);
 app.use("/api/assets", assetRoutes);
 app.use("/api/wallets", walletRoutes);
 app.use("/api/ledger", ledgerRoutes);

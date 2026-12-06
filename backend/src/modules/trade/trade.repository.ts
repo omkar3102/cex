@@ -57,9 +57,23 @@ export const findTradeByUser = async (
             createdAt: true,
             tradingPair: {
                 select: {
-                    symbol: true
-                },
+                    symbol: true,
+                    baseAsset: {
+                        select: {
+                            symbol: true,
+                        }
+                    },
+                    quoteAsset: {
+                        select: {
+                            symbol: true,
+                        }
+                    }
+                }
             },
+            buyerRole: true,
+            sellerRole: true,
+            buyerFee: true,
+            sellerFee: true,
         }
     })
 }

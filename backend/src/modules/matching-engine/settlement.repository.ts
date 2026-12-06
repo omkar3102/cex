@@ -278,6 +278,18 @@ buyOrder.filledQuantity.gt(buyOrder.quantity)) {
         throw new Error("INVALID_NET_SETTLEMENT_AMOUNT");
     }
 
+    await tx.trade.update({
+        where: {
+            id: trade.id,
+        },
+        data: {
+            buyerRole,
+            sellerRole,
+            buyerFee,
+            sellerFee,
+        }
+    })
+
     //5. Find all four wallets
     const buyerBaseWallet = await findSettlementWallet(
         tx,

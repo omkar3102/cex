@@ -83,6 +83,7 @@ export const UserScalarFieldEnum = {
   id: 'id',
   email: 'email',
   password: 'password',
+  role: 'role',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -187,7 +188,11 @@ export const TradeScalarFieldEnum = {
   price: 'price',
   quantity: 'quantity',
   quoteQuantity: 'quoteQuantity',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  buyerRole: 'buyerRole',
+  sellerRole: 'sellerRole',
+  buyerFee: 'buyerFee',
+  sellerFee: 'sellerFee'
 } as const
 
 export type TradeScalarFieldEnum = (typeof TradeScalarFieldEnum)[keyof typeof TradeScalarFieldEnum]

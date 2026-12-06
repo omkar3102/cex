@@ -7,10 +7,21 @@ datasource db {
   provider = "postgresql"
 }
 
+enum TradeRole {
+  MAKER
+  TAKER
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
 model User {
   id        String   @id @default(uuid())
   email     String   @unique
   password  String
+  role      UserRole @default(USER)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -180,6 +191,12 @@ model Trade {
 
   buyer  User @relation("BuyerTrades", fields: [buyerId], references: [id])
   seller User @relation("SellerTrades", fields: [sellerId], references: [id])
+
+  buyerRole   TradeRole?
+  sellerRole  TradeRole?
+
+  buyerFee    Decimal?  @db.Decimal(36, 18)
+  sellerFee   Decimal?  @db.Decimal(36, 18)
 
   feeEntries FeeLedgerEntry[]
 
