@@ -13,6 +13,9 @@ import { calculateMatches } from "../matching-engine/matching-engine.service.js"
 
 import { executePlannedMatches } from "../matching-engine/trade-execution.repository.js";
 
+import { getIO } from "../../socket/socket.js";
+import { getOrderBook } from "./order-book.service.js";
+
 export class OrderError extends Error {
     constructor(
         message: string,
@@ -302,6 +305,38 @@ export const placeOrder = async (
             };
 
         });
+
+        //Broadcast only for newly processed orders
+        if(!result.alreadyProcessed) {
+            try {
+                console.log("Starting order book broadcast...");
+                console.log("Symbol:", normalizedSymbol);
+
+
+                const orderBook = await getOrderBook(normalizedSymbol);
+
+                console.log("Order book fetched:", orderBook);
+
+                const io = getIO();
+
+                console.log(
+            "Connected sockets in room:",
+            io.sockets.adapter.rooms.get(`market:${normalizedSymbol}`)?.size ?? 0
+        );
+                console.log("Broadcasting to:", `market:${normalizedSymbol}`);
+                console.log("Room members:", getIO().sockets.adapter.rooms.get(
+                    `market:${normalizedSymbol}`
+                ));
+            io.to(`market:${normalizedSymbol}`)
+            .emit("market:orderbook", orderBook);
+
+
+
+                console.log("Order book broadcast emitted successfully");
+            } catch (error) {
+                console.error('Failed to broadcast order book update: ', error);
+            }
+        }
 
         // 10. Return safe API response
         return {
@@ -644,6 +679,7 @@ export const cancelOrder = async (
 
                 return {
                     order,
+                    symbol: order.tradingPair.symbol,
                     alreadyProcessed: true,
                 };
             }
@@ -681,9 +717,29 @@ export const cancelOrder = async (
 
             return {
                 order: cancelledOrder,
+                symbol: order.tradingPair.symbol,
                 alreadyProcessed: unlockResult.alreadyProcessed
             };
         });
+
+        if (!result.alreadyProcessed) {
+            try {
+                const orderBook = await getOrderBook(result.symbol);
+
+                getIO()
+                    .to(`market:${result.symbol}`)
+                    .emit("market:orderbook", orderBook);
+
+                console.log(
+                    `Order book broadcast after cancellation: ${result.symbol}`
+                );
+            } catch (error) {
+                console.error(
+                    "Failed to broadcast order book after cancellation:",
+                    error
+                );
+            }
+        }
 
         return {
             message: result.alreadyProcessed ?

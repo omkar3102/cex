@@ -16,6 +16,9 @@ export const initializeSocket = (httpServer: HttpServer) => {
         console.log(`Socket connected: ${socket.id}`);
 
         socket.on('market:subscribe', async (symbol: string, callback) => {
+            console.log("market:subscribe event received");
+            console.log("Received symbol:", symbol);
+
             try {
                 if (typeof symbol !== 'string' || !symbol.trim()) {
                     return callback?.({
@@ -25,7 +28,12 @@ export const initializeSocket = (httpServer: HttpServer) => {
                 }
 
                 const normalizedSymbol = symbol.trim().toUpperCase();
+
+                console.log("Normalized symbol:", normalizedSymbol);
+
                 const tradingPair = await getActiveTradingPairBySymbol(normalizedSymbol);
+
+                console.log("Trading pair found:", !!tradingPair);
 
                 if(!tradingPair) {
                     return callback?.({
@@ -37,6 +45,14 @@ export const initializeSocket = (httpServer: HttpServer) => {
                 const room = `market:${tradingPair.symbol}`;
                 
                 await socket.join(room);
+                console.log(
+                    "Room members after subscription:",
+                    io.sockets.adapter.rooms.get(room)?.size ?? 0
+                );
+
+                console.log("Socket joined room:", room);
+                console.log("Socket rooms:", [...socket.rooms]);
+
 
                 callback?.({
                     success: true,
