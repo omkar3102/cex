@@ -132,7 +132,7 @@ export const getMarketTickerDataController = async (
         console.error("Get market ticker error:", error);
 
         if(error instanceof Error &&
-            error.message === "Trading Pair not found"
+            error.message === "Trading pair not found"
         ) {
             return res.status(404).json({
                 success: false,

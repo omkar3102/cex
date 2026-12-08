@@ -126,7 +126,7 @@ export const getMarketTicker = async (
         symbol: tradingPair.symbol,
         lastPrice: lastPrice.toString(),
         priceChange: priceChange?.toString() ?? null,
-        priceChangePercent: priceChangePercent ? priceChangePercent.toString() : priceChangePercent === null ? null : "0",
+        priceChangePercent: priceChangePercent?.toString() ?? null,
         highPrice: statistics?._max.price?.toString() ?? null,
         lowPrice: statistics?._min.price?.toString() ?? null,
 

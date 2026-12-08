@@ -1,6 +1,8 @@
 import { Server } from "socket.io";
 import type {Server as HttpServer } from 'node:http'
 import { getActiveTradingPairBySymbol } from "../modules/trading-pair/trading-pair-service.js";
+import { getOrderBook } from "../modules/order/order-book.service.js";
+import { getMarketTicker } from "../modules/trade/trade.service.js";
 
 let io: Server;
 
@@ -45,6 +47,22 @@ export const initializeSocket = (httpServer: HttpServer) => {
                 const room = `market:${tradingPair.symbol}`;
                 
                 await socket.join(room);
+
+                const orderBook = await getOrderBook(tradingPair.symbol);
+
+                socket.emit("market:orderbook", orderBook);
+                console.log(`Initial order book snapshot sent to ${socket.id}`
+                );
+
+                //Send initial ticker snapshot
+                const ticker = await getMarketTicker(tradingPair.symbol);
+
+                socket.emit("market:ticker", {
+                    symbol: tradingPair.symbol,
+                    ticker,
+                });
+                
+                console.log(`Initial ticker snapshot sent to ${socket.id}`)
                 console.log(
                     "Room members after subscription:",
                     io.sockets.adapter.rooms.get(room)?.size ?? 0

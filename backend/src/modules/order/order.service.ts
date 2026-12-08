@@ -15,6 +15,7 @@ import { executePlannedMatches } from "../matching-engine/trade-execution.reposi
 
 import { getIO } from "../../socket/socket.js";
 import { getOrderBook } from "./order-book.service.js";
+import { getMarketTicker } from "../trade/trade.service.js";
 
 export class OrderError extends Error {
     constructor(
@@ -337,6 +338,51 @@ export const placeOrder = async (
                 console.error('Failed to broadcast order book update: ', error);
             }
         }
+
+        //Broadcast newly executed trades
+        if(!result.alreadyProcessed && result.executedTrades.length > 0){
+            try {
+                const io = getIO();
+
+                for(const trade of result.executedTrades) {
+                    io.to(`market:${normalizedSymbol}`).emit(
+                        "market:trade",
+                        {
+                            symbol: normalizedSymbol,
+                            trade: {
+                                id: trade.id,
+                                price: trade.price.toString(),
+                                quantity: trade.quantity.toString(),
+                                quoteQuantity: trade.quoteQuantity.toString(),
+                                executedAt: trade.createdAt,
+                            },
+                        }
+                    );
+                }
+
+                console.log(`Broadcasted ${result.executedTrades.length} trade(s) for ${normalizedSymbol}`);
+            } catch (error) {
+                console.error("Failed to broadcast trades: ", error);
+            }
+        }
+
+        //Broadcast updated market ticker
+        if (!result.alreadyProcessed && result.executedTrades.length > 0) {
+            try {
+                const ticker = await getMarketTicker(normalizedSymbol);
+
+                getIO()
+                  .to(`market:${normalizedSymbol}`)
+                  .emit("market:ticker", {
+                    symbol: normalizedSymbol,
+                    ticker,
+                  });
+
+                  console.log(`Ticker broadcasted for ${normalizedSymbol}`);
+            } catch (error) {
+                console.error("Failed to brodcast market ticker: ", error);
+            }
+        } 
 
         // 10. Return safe API response
         return {
