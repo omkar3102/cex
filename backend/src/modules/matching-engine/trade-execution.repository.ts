@@ -77,14 +77,48 @@ export const executePlannedMatches = async (
             throw new Error("INVALID_TRADE_VALUES");
         }
 
+        // if(
+        //     !buyOrder.price ||
+        //     !sellOrder.price ||
+        //     buyOrder.price.lt(match.price) ||
+        //     sellOrder.price.gt(match.price)
+        // ) {
+        //     throw new Error("TRADE_PRICE_OUT_OF_RANGE")
+        // }
         if(
-            !buyOrder.price ||
-            !sellOrder.price ||
-            buyOrder.price.lt(match.price) ||
-            sellOrder.price.gt(match.price)
+            !["LIMIT", "MARKET"].includes(buyOrder.type) ||
+            !["LIMIT", "MARKET"].includes(sellOrder.type)
         ) {
-            throw new Error("TRADE_PRICE_OUT_OF_RANGE")
+            throw new Error("INVALID_ORDER_TYPE");
         }
+
+        //Both orders cannot be MARKET orders
+        //Market orders must consume resting LIMIT orders.
+        if(
+            buyOrder.type === "MARKET" &&
+            sellOrder.type === "MARKET"
+        ) {
+            throw new Error("MARKET_TO_MARKET_MATCH_NOT_ALLOWED");
+        }
+
+        //LIMIT orders must have a price.
+        //MARKET orders must not have a limit price
+        if(
+            (buyOrder.type === "LIMIT" && !buyOrder.price) ||
+            (sellOrder.type === "LIMIT" && !sellOrder.price) ||
+            (buyOrder.type === "MARKET" && buyOrder.price !== null) ||
+            (sellOrder.type === "MARKET" && sellOrder.price !== null) ){
+                throw new Error("INVALID_ORDER_PRICE");
+            }
+
+        if(
+            (buyOrder.type === "LIMIT" &&
+                (!buyOrder.price || buyOrder.price.lt(match.price))) || 
+            (sellOrder.type === "LIMIT" && 
+                (!sellOrder.price || sellOrder.price.gt(match.price)))
+            ) {
+                throw new Error("TRADE_PRICE_OUT_OF_RANGE");
+            }
 
         //4. Calculate remaining quantities
         const buyRemaining = buyOrder.quantity.sub(

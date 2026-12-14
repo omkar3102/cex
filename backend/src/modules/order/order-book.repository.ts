@@ -71,6 +71,50 @@ export const findMatchingBuyOrders = async (
     `;
 };
 
+export const findMarketBuyOrders = async (
+    tx: Prisma.TransactionClient,
+    tradingPairId: string,
+    incomingUserId: string,
+) => {
+    return await tx.$queryRaw<Prisma.OrderGetPayload<{}>[]>`
+    SELECT *
+    FROM "Order"
+    WHERE "tradingPairId" = ${tradingPairId}
+      AND "side" = 'SELL'
+      AND "type"  = 'LIMIT'
+      AND "status" IN ('OPEN', 'PARTIALLY_FILLED')
+      AND "price"  IS NOT NULL
+      AND "userId" <> ${incomingUserId}
+    ORDER BY
+      "price" ASC,
+      "createdAt" ASC,
+      "id" ASC
+    FOR UPDATE
+    `
+}
+
+export const findMarketSellOrders = async (
+    tx: Prisma.TransactionClient,
+    tradingPairId: string,
+    incomingUserId: string,
+) => {
+    return await tx.$queryRaw<Prisma.OrderGetPayload<{}>[]>`
+    SELECT *
+    FROM "Order"
+    WHERE "tradingPairId" = ${tradingPairId}
+      AND "side" = 'BUY'
+      AND "type" = 'LIMIT'
+      AND "status" IN ('OPEN', 'PARTIALLY_FILLED')
+      AND "price"  IS NOT NULL
+      AND "userId" <> ${incomingUserId}
+    ORDER BY
+        "price" DESC,
+        "createdAt" ASC,
+        "id" ASC
+    FOR UPDATE
+    `;
+};
+
 
 export const lockTradingPair = async (
     tx: Prisma.TransactionClient,

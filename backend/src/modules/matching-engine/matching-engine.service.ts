@@ -152,3 +152,145 @@ export const calculateMatches =  (
     return matches;
 }
 
+export const calculateMarketMatches = (
+    incomingOrder: MatchableOrder,
+    restingOrders : MatchableOrder[],
+    quoteAssetDecimals: number,
+    quantityDecimals: number,
+    quoteBudget?: Prisma.Decimal,
+): PlannedMatch[] => {
+
+    if(incomingOrder.side !== "BUY" && incomingOrder.side !== "SELL") {
+        throw new Error("INVALID_ORDER_SIDE");
+    }
+
+    if(
+        !Number.isInteger(quoteAssetDecimals) ||
+        quoteAssetDecimals < 0 ||
+        quoteAssetDecimals > 18
+    ) {
+        throw new Error("INVALID_QUOTE_ASSET_PRECISION");
+    }
+
+    if (
+        !Number.isInteger(quantityDecimals) ||
+        quantityDecimals < 0 ||
+        quantityDecimals > 18
+    ) {
+        throw new Error("INVALID_QUANTITY_PRECISION");
+    }
+
+     if (incomingOrder.side === "BUY" && (!quoteBudget || quoteBudget.lte(0))) {
+        throw new Error("INVALID_MARKET_BUY_QUOTE_BUDGET");
+    }
+
+    if (incomingOrder.side === "SELL" && quoteBudget !== undefined) {
+        throw new Error("QUOTE_BUDGET_NOT_ALLOWED_FOR_MARKET_SELL");
+    }
+
+    const matches: PlannedMatch[] = [];
+
+    let incomingRemaining = incomingOrder.side === "SELL"
+        ? incomingOrder.quantity.sub(incomingOrder.filledQuantity)
+        : new Prisma.Decimal(0);
+
+    let remainingBudget = quoteBudget ?? new Prisma.Decimal(0);
+
+    for (const restingOrder of restingOrders){
+
+        if (restingOrder.userId === incomingOrder.userId ) continue;
+        if (restingOrder.side === incomingOrder.side ) continue;
+        if (!restingOrder.price || restingOrder.price.lte(0)) continue;
+
+        const restingRemaining = restingOrder.quantity.sub(
+            restingOrder.filledQuantity
+        )
+
+        if (restingRemaining.lte(0)) continue;
+
+        let executedQuantity: Prisma.Decimal;
+
+        if (incomingOrder.side === "BUY") {
+
+            const affordableQuantity = remainingBudget
+            .div(restingOrder.price)
+            .toDecimalPlaces(
+                quantityDecimals, 
+                Prisma.Decimal.ROUND_DOWN
+            );
+
+            executedQuantity = Prisma.Decimal.min(
+                restingRemaining,
+                affordableQuantity
+            );
+
+        } else {
+
+            executedQuantity =  Prisma.Decimal.min(
+                incomingRemaining,
+                restingRemaining
+            );
+        }
+
+        if(executedQuantity.lte(0)) break;
+
+        const executionPrice = restingOrder.price;
+
+        const quoteQuantity = executedQuantity.mul(executionPrice).toDecimalPlaces(quoteAssetDecimals, Prisma.Decimal.ROUND_DOWN);
+        
+        if(quoteQuantity.lte(0)) continue;
+
+        if(
+            incomingOrder.side === "BUY" &&
+            quoteQuantity.gt(remainingBudget)
+        ) {
+            throw new Error("MARKET_BUY_BUDGET_EXCEEDED");
+        }
+
+        matches.push({
+            buyOrderId: incomingOrder.side === "BUY"
+               ? incomingOrder.id
+               : restingOrder.id,
+            sellOrderId: incomingOrder.side === "SELL"
+                ? incomingOrder.id
+                : restingOrder.id,
+
+            buyerId: incomingOrder.side === "BUY"
+                ? incomingOrder.userId : restingOrder.userId,
+
+            sellerId: incomingOrder.side === "SELL"
+                   ? incomingOrder.userId
+                   : restingOrder.userId,
+            
+            price: executionPrice,
+            quantity: executedQuantity,
+            quoteQuantity,
+
+            makeOrderId: restingOrder.id,
+            takeOrderId: incomingOrder.id,
+        });
+
+        if(incomingOrder.side === "BUY") {
+            remainingBudget = remainingBudget.sub(quoteQuantity);
+        } else {
+            incomingRemaining = incomingRemaining.sub(executedQuantity);
+        }
+         if (
+            incomingOrder.side === "BUY" &&
+            remainingBudget.lte(0)
+        ) {
+            break;
+        }
+
+        if (
+            incomingOrder.side === "SELL" &&
+            incomingRemaining.lte(0)
+        ) {
+            break;
+        }
+    }
+
+    return matches;
+
+};
+

@@ -155,6 +155,8 @@ model Order {
   buyTrades  Trade[] @relation("BuyOrderTrades")
   sellTrades Trade[] @relation("SellOrderTrades")
 
+  quoteAmount Decimal? @db.Decimal(36, 18)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

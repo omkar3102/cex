@@ -11,6 +11,7 @@ export const createOrder = async (
         status: string,
         price: string | null;
         quantity: string;
+        quoteAmount: string | null;
         idempotencyKey: string
     }
 ) => {

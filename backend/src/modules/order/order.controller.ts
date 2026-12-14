@@ -24,6 +24,7 @@ export const createOrderController = async (
             type,
             price,
             quantity,
+            quoteAmount
         } = req.body;
 
         const idempotencyKey = req.get("Idempotency-Key");
@@ -35,7 +36,8 @@ export const createOrderController = async (
             type,
             price,
             quantity,
-            idempotencyKey
+            idempotencyKey,
+            quoteAmount
         );
 
         return res

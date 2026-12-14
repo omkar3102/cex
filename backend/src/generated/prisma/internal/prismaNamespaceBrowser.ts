@@ -170,6 +170,7 @@ export const OrderScalarFieldEnum = {
   price: 'price',
   quantity: 'quantity',
   filledQuantity: 'filledQuantity',
+  quoteAmount: 'quoteAmount',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   idempotencyKey: 'idempotencyKey'

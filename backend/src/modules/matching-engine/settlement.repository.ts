@@ -187,8 +187,17 @@ if (sellOrder.tradingPairId !== tradingPair.id) {
     throw new Error("SELL_ORDER_PAIR_MISMATCH");
 }
 
-    if(!buyOrder.price || !sellOrder.price) {
-        throw new Error("LIMIT_ORDER_PRICE_REQUIRED");
+    // if(!buyOrder.price || !sellOrder.price) {
+    //     throw new Error("LIMIT_ORDER_PRICE_REQUIRED");
+    // }
+
+    if(
+        (buyOrder.type === "LIMIT" && buyOrder.price === null) ||
+        (sellOrder.type === "LIMIT" && sellOrder.price === null) ||
+        (buyOrder.type === "MARKET" && buyOrder.price !== null) ||
+        (sellOrder.type === "MARKET" && sellOrder.price !== null)    
+    ) {
+        throw new Error("INVALID_ORDER_PRICE");
     }
 
     //3. Validate trade amounts
@@ -209,13 +218,22 @@ if (sellOrder.tradingPairId !== tradingPair.id) {
         throw new Error("INVALID_SETTLEMENT_VALUES");
     }
 
-     if (
-        buyOrder.price.lt(trade.price) ||
-        sellOrder.price.gt(trade.price)
+    //  if (
+    //     buyOrder.price.lt(trade.price) ||
+    //     sellOrder.price.gt(trade.price)
+    // ) {
+    //     throw new Error("TRADE_PRICE_OUT_OF_RANGE");
+    // }
+    if(
+        (buyOrder.type === "LIMIT" &&
+            (!buyOrder.price || buyOrder.price.lt(trade.price))) ||
+        (sellOrder.type === "LIMIT" &&
+            (!sellOrder.price || sellOrder.price.gt(trade.price))
+        ) 
     ) {
         throw new Error("TRADE_PRICE_OUT_OF_RANGE");
     }
-
+    
     if(buyOrder.filledQuantity.lt(trade.quantity) ||
 buyOrder.filledQuantity.gt(buyOrder.quantity)) {
     throw new Error("INVALID_BUY_ORDER_FILLED_QUANTITY");
@@ -229,22 +247,63 @@ buyOrder.filledQuantity.gt(buyOrder.quantity)) {
     const currentFilledQuantity = buyOrder.filledQuantity;
 
     //Calculate cumulative reserved quote amounts
-    const reservedBefore = buyOrder.price.mul(previousFilledQuantity).toDecimalPlaces(
-        tradingPair.quoteAsset.decimals,
-        Prisma.Decimal.ROUND_UP);
+    // const reservedBefore = buyOrder.price.mul(previousFilledQuantity).toDecimalPlaces(
+    //     tradingPair.quoteAsset.decimals,
+    //     Prisma.Decimal.ROUND_UP);
 
-    const reservedAfter = buyOrder.price.mul(currentFilledQuantity).toDecimalPlaces(
-        tradingPair.quoteAsset.decimals,
-        Prisma.Decimal.ROUND_UP
-    );
+    // const reservedAfter = buyOrder.price.mul(currentFilledQuantity).toDecimalPlaces(
+    //     tradingPair.quoteAsset.decimals,
+    //     Prisma.Decimal.ROUND_UP
+    // );
+    let reservedQuote: Prisma.Decimal;
+    let priceImprovement: Prisma.Decimal;
+
+    if (buyOrder.type === "LIMIT") {
+        if (!buyOrder.price) {
+            throw new Error("LIMIT_BUY_PRICE_REQUIRED");
+        }
+
+        //Calculate cumulative filled quantity before this trade
+        const previousFilledQuantity = buyOrder.filledQuantity.sub(
+            trade.quantity
+        );
+
+        const currentFilledQuantity = buyOrder.filledQuantity;
+
+        //Calculate cumulative reserved quote amounts
+        const reservedBefore = buyOrder.price
+               .mul(previousFilledQuantity)
+               .toDecimalPlaces(
+                tradingPair.quoteAsset.decimals,
+                Prisma.Decimal.ROUND_UP
+               );
+
+        const reservedAfter = buyOrder.price
+                .mul(currentFilledQuantity)
+                .toDecimalPlaces(
+                    tradingPair.quoteAsset.decimals,
+                    Prisma.Decimal.ROUND_UP
+                );
+        reservedQuote = reservedAfter.sub(reservedBefore);
+        priceImprovement = reservedQuote.sub(trade.quoteQuantity);
+
+    } else if (buyOrder.type === "MARKET") {
+        //MARKET BUY conusmes the actual quote amount
+        reservedQuote = trade.quoteQuantity;
+
+        //No price improvement for market BUY
+        priceImprovement = new Prisma.Decimal(0);
+    } else {
+        throw new Error("INVALID_BUY_ORDER_TYPE");
+    }
 
 
-    //4. Calculate buyer's reserved quote amount
-    const reservedQuote = reservedAfter.sub(reservedBefore);
+    // //4. Calculate buyer's reserved quote amount
+    // const reservedQuote = reservedAfter.sub(reservedBefore);
 
-    const priceImprovement = reservedQuote.sub(
-        trade.quoteQuantity
-    );
+    // const priceImprovement = reservedQuote.sub(
+    //     trade.quoteQuantity
+    // );
 
     if(reservedQuote.lt(0) || priceImprovement.lt(0)) {
         throw new Error("INVALID_PRICE_IMPROVEMENT");

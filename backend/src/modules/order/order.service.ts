@@ -7,9 +7,9 @@ import { lockFunds, unlockFunds } from "../ledger/ledger.repository.js";
 
 import { createOrder, findOrderByIdempotencyKey, findOrderById, findUserOrders, markOrderCancelled } from "./order.repository.js";
 
-import { findMatchingBuyOrders, findMatchingSellOrders, lockTradingPair } from "./order-book.repository.js";
+import { findMarketBuyOrders, findMarketSellOrders, findMatchingBuyOrders, findMatchingSellOrders, lockTradingPair } from "./order-book.repository.js";
 
-import { calculateMatches } from "../matching-engine/matching-engine.service.js";
+import { calculateMarketMatches, calculateMatches } from "../matching-engine/matching-engine.service.js";
 
 import { executePlannedMatches } from "../matching-engine/trade-execution.repository.js";
 
@@ -90,6 +90,7 @@ export const placeOrder = async (
     price: unknown,
     quantity: unknown,
     idempotencyKey: unknown,
+    quoteAmount?: unknown
 ) => {
     //1. Validate authenticated user
     if(!userId) {
@@ -115,16 +116,25 @@ export const placeOrder = async (
     const normalizedSide = side.trim().toUpperCase();
 
     //4. Validate order type
-    if(
-        typeof type !== "string" ||
-        type.trim().toUpperCase() !== "LIMIT"
-    ) {
-        throw new OrderError("Only LIMIT orders are currently supported",
-        400
-        );
-    };
+    // if(
+    //     typeof type !== "string" ||
+    //     type.trim().toUpperCase() !== "LIMIT"
+    // ) {
+    //     throw new OrderError("Only LIMIT orders are currently supported",
+    //     400
+    //     );
+    // };
 
-    const normalizedType = "LIMIT";
+    // const normalizedType = "LIMIT";
+
+    if (
+        typeof type !== "string" ||
+        !["LIMIT", "MARKET"].includes(type.trim().toUpperCase())
+    ) {
+        throw new OrderError("Invalid order type", 400);
+    }
+
+    const normalizedType = type.trim().toUpperCase();
 
     //5.Validate idempotency key
     if(typeof idempotencyKey !== "string" ||
@@ -151,17 +161,76 @@ export const placeOrder = async (
     }
 
     //Normalize price and quantity
-    const normalizedPrice = normalizeOrderAmount(
-        price,
-        tradingPair.priceDecimals,
-        "Price"
-    );
+    // const normalizedPrice = normalizeOrderAmount(
+    //     price,
+    //     tradingPair.priceDecimals,
+    //     "Price"
+    // );
 
-    const normalizedQuantity = normalizeOrderAmount(
-        quantity,
-        tradingPair.quantityDecimal,
-        "Quantity"
-    )
+    // const normalizedQuantity = normalizeOrderAmount(
+    //     quantity,
+    //     tradingPair.quantityDecimal,
+    //     "Quantity"
+    // )
+    let normalizedPrice: string | null = null;
+    let normalizedQuantity: string | null = null;
+    let normalizedQuoteAmount: string | null = null;
+    
+    if(normalizedType === "LIMIT") {
+        if(quoteAmount !== undefined && quoteAmount !== null) {
+            throw new OrderError(
+                "quoteAmount is not allowed for LIMIT orders",
+                400
+            );
+        }
+
+        normalizedPrice = normalizeOrderAmount(
+            price,
+            tradingPair.priceDecimals,
+            "Price"
+        );
+
+        normalizedQuantity = normalizeOrderAmount(
+            quantity,
+            tradingPair.quantityDecimal,
+            "Quantity"
+        );
+    } else if(normalizedType === "MARKET") {
+
+        if(normalizedSide === "BUY") {
+            if (
+                (price !== undefined && price !== null) ||
+                (quantity !== undefined && quantity !== null)
+             ) {
+                throw new OrderError(
+                    "MARKET BUY requires quoteAmount, not price or quantity",
+                    400
+                );
+             }
+
+             normalizedQuoteAmount = normalizeOrderAmount(
+                quoteAmount,
+                tradingPair.quoteAsset.decimals,
+                "Quote amount"
+             );
+        } else {
+            if (
+                (price !== undefined && price !== null) ||
+                (quoteAmount !== undefined && quoteAmount !== null)
+            ) {
+                throw new OrderError(
+                    "MARKET SELL requires quantity, not price or quoteAmount",
+                    400
+                )
+            }
+
+            normalizedQuantity = normalizeOrderAmount(
+                quantity,
+                tradingPair.quantityDecimal,
+                "Quantity"
+            )
+        }
+    }
 
     const assetToLock =
           normalizedSide === "BUY"
@@ -173,7 +242,10 @@ export const placeOrder = async (
 
     let requiredAmount: string;
 
-    if(normalizedSide === "BUY") {
+    if(normalizedType === "LIMIT" && normalizedSide === "BUY") {
+        if(!normalizedPrice || !normalizedQuantity) {
+            throw new Error("LIMIT_BUY_VALUES_REQUIRED")
+        }
 
         const calculatedAmount = new Prisma.Decimal(normalizedPrice)
             .mul(new Prisma.Decimal(normalizedQuantity));
@@ -184,7 +256,24 @@ export const placeOrder = async (
             Prisma.Decimal.ROUND_UP
         )
         .toFixed(tradingPair.quoteAsset.decimals);
-    } else {
+    } else if(normalizedType === "LIMIT" && normalizedSide === "SELL") {
+        if(!normalizedQuantity) {
+            throw new Error("LIMIT_SELL_QUANTITY_REQUIRED");
+        }
+
+        requiredAmount = normalizedQuantity;
+    } else if (normalizedType === "MARKET" && normalizedSide === "BUY") {
+        if(!normalizedQuoteAmount) {
+            throw new Error("MARKET_BUY_QUOTE_AMOUNT_REQUIRED");
+        }
+
+        requiredAmount = normalizedQuoteAmount;
+    }
+    else {
+        if (!normalizedQuantity) {
+            throw new Error("MARKET_SELL_QUANTITY_REQUIRED");
+        }
+
         requiredAmount = normalizedQuantity
     }
 
@@ -211,8 +300,14 @@ export const placeOrder = async (
                     existingOrder.tradingPairId === tradingPair.id &&
                     existingOrder.side === normalizedSide &&
                     existingOrder.type === normalizedType &&
-                    existingOrder.price?.eq(normalizedPrice) === true &&
-                    existingOrder.quantity.eq(normalizedQuantity);
+                    (
+                        normalizedType === "LIMIT"
+                              ? existingOrder.price?.eq(normalizedPrice!) === true &&
+                                existingOrder.quantity.eq(normalizedQuantity!)
+                              : normalizedSide === "BUY"
+                              ? existingOrder.quoteAmount?.eq(normalizedQuoteAmount!) === true
+                              : existingOrder.quantity.eq(normalizedQuantity!)
+                    );
 
                 if (!sameRequest) {
                     throw new OrderError(
@@ -236,7 +331,8 @@ export const placeOrder = async (
                 type: normalizedType,
                 status: "OPEN",
                 price: normalizedPrice,
-                quantity: normalizedQuantity,
+                quantity: normalizedQuantity ?? "0",
+                quoteAmount: normalizedQuoteAmount,
                 idempotencyKey: normalizedKey,
             });
 
@@ -255,38 +351,192 @@ export const placeOrder = async (
             }
 
             //1. Ensure incoming order has a valid price
-            if(!order.price) {
-                throw new OrderError("Order price is required", 400);
+            // if(!order.price) {
+            //     throw new OrderError("Order price is required", 400);
+            // }
+
+            // //2. Retrieve compatible resting orders
+            // const restingOrders = 
+            //       normalizedSide === "BUY"
+            //       ? await findMatchingSellOrders(
+            //         tx,
+            //         tradingPair.id,
+            //         order.price,
+            //         userId,
+            //       ) 
+            //       : await findMatchingBuyOrders(
+            //         tx,
+            //         tradingPair.id,
+            //         order.price,
+            //         userId,
+            //       );
+
+            // //3. Calculate planned matches
+            // const plannedMatches = calculateMatches(
+            //     order,
+            //     restingOrders,
+            //     tradingPair.quoteAsset.decimals
+            // );
+            let plannedMatches: ReturnType<typeof calculateMatches>;
+
+            if (normalizedType === "LIMIT") {
+
+                if (!order.price) {
+                    throw new OrderError("Order price is required", 400);
+                }
+
+                // Retrieve compatible LIMIT orders
+                const restingOrders =
+                    normalizedSide === "BUY"
+                        ? await findMatchingSellOrders(
+                            tx,
+                            tradingPair.id,
+                            order.price,
+                            userId
+                        )
+                        : await findMatchingBuyOrders(
+                            tx,
+                            tradingPair.id,
+                            order.price,
+                            userId
+                        );
+
+                plannedMatches = calculateMatches(
+                    order,
+                    restingOrders,
+                    tradingPair.quoteAsset.decimals
+                );
+
+            } else if (normalizedType === "MARKET" && normalizedSide === "BUY") {
+
+                // Fetch eligible SELL LIMIT orders
+                const restingOrders = await findMarketBuyOrders(
+                    tx,
+                    tradingPair.id,
+                    userId
+                );
+
+                plannedMatches = calculateMarketMatches(
+                    order,
+                    restingOrders,
+                    tradingPair.quoteAsset.decimals,
+                    tradingPair.quantityDecimal,
+                    new Prisma.Decimal(normalizedQuoteAmount!)
+                );
+
+                // Market BUY quantity = total executable base quantity
+                const executableQuantity = plannedMatches.reduce(
+                    (total, match) => total.add(match.quantity),
+                    new Prisma.Decimal(0)
+                );
+
+                await tx.order.update({
+                    where: { id: order.id },
+                    data: { quantity: executableQuantity },
+                });
+
+            } else {
+
+                // MARKET SELL: fetch eligible BUY LIMIT orders
+                const restingOrders = await findMarketSellOrders(
+                    tx,
+                    tradingPair.id,
+                    userId
+                );
+
+                plannedMatches = calculateMarketMatches(
+                    order,
+                    restingOrders,
+                    tradingPair.quoteAsset.decimals,
+                    tradingPair.quantityDecimal
+                );
             }
-
-            //2. Retrieve compatible resting orders
-            const restingOrders = 
-                  normalizedSide === "BUY"
-                  ? await findMatchingSellOrders(
-                    tx,
-                    tradingPair.id,
-                    order.price,
-                    userId,
-                  ) 
-                  : await findMatchingBuyOrders(
-                    tx,
-                    tradingPair.id,
-                    order.price,
-                    userId,
-                  );
-
-            //3. Calculate planned matches
-            const plannedMatches = calculateMatches(
-                order,
-                restingOrders,
-                tradingPair.quoteAsset.decimals
-            );
 
             //4. Execute the planned matches
             const executedTrades = await executePlannedMatches(
                 tx,
                 plannedMatches
             );
+
+            //Handle unused funds for MARKET orders
+            if(normalizedType === "MARKET") {
+
+                if(normalizedSide === "BUY") {
+
+                    //Calculate total quote amount actually spent
+                    const totalSpent = executedTrades.reduce(
+                        (total, trade) => total.add(trade.quoteQuantity),
+                        new Prisma.Decimal(0)
+                    );
+
+                    const quoteBudget = new Prisma.Decimal(normalizedQuoteAmount!);
+
+                    //Calculate unused quote budget
+                    const remainingBudget = quoteBudget.sub(totalSpent);
+
+                    if(remainingBudget.isNegative()) {
+                        throw new Error("MARKET_BUY_BUDGET_EXCEEDED");
+                    }
+
+                    //Refund unused quote funds
+                    if(remainingBudget.gt(0)) {
+                        await unlockFunds(
+                            tx,
+                            userId,
+                            tradingPair.quoteAsset.symbol,
+                            remainingBudget.toFixed(tradingPair.quoteAsset.decimals),
+                            `${normalizedKey}:MARKET_REFUND`,
+                            order.id
+                        )
+                    }
+
+                    //If the entire budget was not consumed, expire the order
+                    await tx.order.update({
+                        where: {
+                            id: order.id,
+                        },
+                        data: {
+                            status: remainingBudget.gt(0) ? "EXPIRED" : "FILLED",
+                        },
+                    });
+                } else {
+                    //MARKET SELL: calculate  remaining base quantity
+                    const totalSold = executedTrades.reduce(
+                        (total, trade) => total.add(trade.quantity),
+                        new Prisma.Decimal(0)
+                    );
+
+                    const requestedQuantity = new Prisma.Decimal(normalizedQuantity!);
+
+                    const remainingQuantity = requestedQuantity.sub(totalSold);
+
+                    if(remainingQuantity.isNegative()) {
+                        throw new Error("MARKET_SELL_QUANTITY_EXCEEDED");
+                    }
+
+                    //Refund unused base asset
+                    if(remainingQuantity.gt(0)) {
+                        await unlockFunds(
+                            tx,
+                            userId,
+                            tradingPair.baseAsset.symbol,
+                            remainingQuantity.toFixed(tradingPair.baseAsset.decimals),
+                            `${normalizedKey}:MARKET_REFUND`,
+                            order.id
+                        )
+                    }
+
+                    //Expire partially filled or unfilled market orders
+                    await tx.order.update({
+                        where: {
+                            id: order.id,   
+                        },
+                        data: {
+                            status: remainingQuantity.gt(0) ? "EXPIRED" : "FILLED",
+                        },
+                    });
+                }
+            }
 
             //5. Retrieve the latest incoming order state
             const updatedOrder = await tx.order.findUnique({
