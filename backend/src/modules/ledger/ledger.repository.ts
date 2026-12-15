@@ -4,6 +4,40 @@
 import { prisma } from "../../db/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
 
+async function findFundingReplay(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    assetSymbol: string,
+    availableDelta: string,
+    idempotencyKey: string,
+    type: "DEPOSIT" | "WITHDRAWAL"
+) {
+    const entry = await tx.ledgerEntry.findUnique({
+        where: { idempotencyKey },
+        include: { wallet: { include: { asset: true } } },
+    });
+    if (!entry) return null;
+
+    const { wallet, ...ledgerEntry } = entry;
+    if (
+        wallet.userId !== userId ||
+        wallet.asset.symbol !== assetSymbol ||
+        ledgerEntry.type !== type ||
+        ledgerEntry.referenceType !== type ||
+        ledgerEntry.referenceId !== idempotencyKey ||
+        !ledgerEntry.availableDelta.eq(availableDelta) ||
+        !ledgerEntry.lockedDelta.isZero()
+    ) {
+        throw new Error("IDEMPOTENCY_KEY_REUSED");
+    }
+
+    return { wallet, ledgerEntry, alreadyProcessed: true };
+}
+
+function isUniqueConflict(error: unknown) {
+    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+}
+
 export const creditWallet = async (
     userId: string,
     assetSymbol: string,
@@ -12,37 +46,8 @@ export const creditWallet = async (
 ) => {
     try {
         return await prisma.$transaction(async (tx) => {
-            //1. Check whether this operation was already processed
-            const existingEntry = await tx.ledgerEntry.findUnique({
-                where: {
-                    idempotencyKey
-                }
-            });
-
-            if(existingEntry) {
-                //prevent reuse of the same key for a different operation
-                const wallet = await tx.wallet.findUnique({
-                    where: {
-                        id: existingEntry.walletId,
-                    },
-                    include: {
-                        asset: true,
-                    },
-                })
-                if(
-                    existingEntry.availableDelta.toString() !== amount ||
-                    wallet?.userId !== userId ||
-                    wallet?.asset.symbol !== assetSymbol
-                ) {
-                    throw new Error("IDEMPOTENCY_KEY_REUSED");
-                }
-
-                return {
-                    wallet,
-                    ledgerEntry: existingEntry,
-                    alreadyProcessed: true
-                };
-            }
+            const replay = await findFundingReplay(tx, userId, assetSymbol, amount, idempotencyKey, "DEPOSIT");
+            if (replay) return replay;
 
             //2. Find the user's wallet for one requested asset
             const wallet = await tx.wallet.findFirst({
@@ -92,44 +97,13 @@ export const creditWallet = async (
                 alreadyProcessed: false,
             }
         })
-    } catch(error) {
-        //Handle concurrent requests using the same idempotency key
-        if(
-            typeof error === "object" &&
-            error !== null &&
-            "code" in error &&
-            error.code === "P2002"
-        ) {
-            const existingEntry = await prisma.ledgerEntry.findUnique({
-                where: {
-                    idempotencyKey
-                }
-            });
-
-            if(existingEntry) {
-                const wallet = await prisma.wallet.findUnique({
-                    where: {
-                        id: existingEntry.walletId
-                    },
-                    include: {
-                        asset: true,
-                    },
-                });
-
-                if(existingEntry.availableDelta.toString() !== amount || wallet?.userId !== userId || wallet?.asset.symbol !== assetSymbol ) {
-                    throw new Error("IDEMPOTENCY_KEY_REUSED");
-                }
-
-                return {
-                    wallet,
-                    ledgerEntry: existingEntry,
-                    alreadyProcessed: true,
-                }
-            }
+    } catch (error) {
+        if (isUniqueConflict(error)) {
+            const replay = await findFundingReplay(prisma, userId, assetSymbol, amount, idempotencyKey, "DEPOSIT");
+            if (replay) return replay;
         }
         throw error;
     }
-
 }
 
 export const lockFunds = async (
@@ -607,39 +581,12 @@ export const debitWallet = async (
     amount: string,
     idempotencyKey: string
 ) => {
+    const availableDelta = "-" + amount;
     try {
         return await prisma.$transaction(async (tx) => {
 
-            //1. Check existing idempotency key
-            const existingEntry = await tx.ledgerEntry.findUnique({
-                where: {idempotencyKey}
-            });
-
-            if(existingEntry) {
-                const wallet = await tx.wallet.findUnique({
-                    where: {id: existingEntry.walletId },
-                    include: { asset: true }
-                });
-
-                if(
-                    existingEntry.type !== "WITHDRAWAL" ||
-                    existingEntry.availableDelta.toString() !== `-${amount}` ||
-                    existingEntry.lockedDelta.toString() !== "0" ||
-                    wallet?.userId !== userId ||
-                    wallet?.asset.symbol !== assetSymbol
-                ) {
-                    throw new Error("IDEMPOTENCY_KEY_REUSED");
-                }
-
-                return {
-                    wallet,
-                    ledgerEntry: existingEntry,
-                    alreadyProcessed: true
-                };
-            }
-
-            console.log("Withdrawal userId:", userId);
-            console.log("Withdrawal assetSymbol:", assetSymbol);
+            const replay = await findFundingReplay(tx, userId, assetSymbol, availableDelta, idempotencyKey, "WITHDRAWAL");
+            if (replay) return replay;
 
             //2. Find user's active asset wallet
             const wallet = await tx.wallet.findFirst({
@@ -682,7 +629,7 @@ export const debitWallet = async (
                 data: {
                     walletId: wallet.id,
                     type: "WITHDRAWAL",
-                    availableDelta: `-${amount}`,
+                    availableDelta,
                     lockedDelta: "0",
                     referenceType: "WITHDRAWAL",
                     referenceId: idempotencyKey,
@@ -702,41 +649,12 @@ export const debitWallet = async (
             };
         })  
     } catch (error) {
-        // Handle concurrent duplicate requests
-        if (
-            typeof error === "object" &&
-            error !== null &&
-            "code" in error &&
-            error.code === "P2002"
-        ) {
-            const existingEntry = await prisma.ledgerEntry.findUnique({
-                where: { idempotencyKey }
-            });
-
-            if (existingEntry) {
-                const wallet = await prisma.wallet.findUnique({
-                    where: { id: existingEntry.walletId },
-                    include: { asset: true }
-                });
-
-                if (
-                    existingEntry.type !== "WITHDRAWAL" ||
-                    existingEntry.availableDelta.toString() !== `-${amount}` ||
-                    existingEntry.lockedDelta.toString() !== "0" ||
-                    wallet?.userId !== userId ||
-                    wallet?.asset.symbol !== assetSymbol
-                ) {
-                    throw new Error("IDEMPOTENCY_KEY_REUSED");
-                }
-
-                return {
-                    wallet,
-                    ledgerEntry: existingEntry,
-                    alreadyProcessed: true
-                };
-            }
+        // A concurrent debit can commit while this request waits on the
+        // wallet row. Recheck the committed key even if the balance is now too low.
+        if (isUniqueConflict(error) || (error instanceof Error && error.message === "INSUFFICIENT_AVAILABLE_BALANCE")) {
+            const replay = await findFundingReplay(prisma, userId, assetSymbol, availableDelta, idempotencyKey, "WITHDRAWAL");
+            if (replay) return replay;
         }
-
         throw error;
     }
 }

@@ -1,3 +1,4 @@
+import { FinancialDecimal } from "../matching-engine/financial-decimal.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../db/prisma.js";
 
@@ -247,8 +248,8 @@ export const placeOrder = async (
             throw new Error("LIMIT_BUY_VALUES_REQUIRED")
         }
 
-        const calculatedAmount = new Prisma.Decimal(normalizedPrice)
-            .mul(new Prisma.Decimal(normalizedQuantity));
+        const calculatedAmount = new FinancialDecimal(normalizedPrice)
+            .mul(new FinancialDecimal(normalizedQuantity));
 
         //Round up to quote asset precision to avoid under-locking
         requiredAmount = calculatedAmount.toDecimalPlaces(
@@ -277,51 +278,66 @@ export const placeOrder = async (
         requiredAmount = normalizedQuantity
     }
 
-//9. Execute order creation and fund locking atomically
- // 9. Execute order creation and fund locking atomically
-    try {
+    const findOrderReplay = async (tx: Prisma.TransactionClient) => {
+        const existingOrder = await findOrderByIdempotencyKey(tx, normalizedKey);
+        if (!existingOrder) return null;
 
-        const result = await prisma.$transaction(async (tx) => {
+        const conflict = () => new OrderError(
+            "Idempotency key has already been used for a different order",
+            409
+        );
+        if (
+            existingOrder.userId !== userId ||
+            existingOrder.tradingPairId !== tradingPair.id ||
+            existingOrder.side !== normalizedSide ||
+            existingOrder.type !== normalizedType
+        ) {
+            throw conflict();
+        }
 
-
-            //Serialize order processing for this trading pair
-            await lockTradingPair(tx, tradingPair.id);
-
-            // Check for an existing request
-            const existingOrder = await findOrderByIdempotencyKey(
-                tx,
-                normalizedKey
-            );
-
-            if (existingOrder) {
-
-                const sameRequest =
-                    existingOrder.userId === userId &&
-                    existingOrder.tradingPairId === tradingPair.id &&
-                    existingOrder.side === normalizedSide &&
-                    existingOrder.type === normalizedType &&
-                    (
-                        normalizedType === "LIMIT"
-                              ? existingOrder.price?.eq(normalizedPrice!) === true &&
-                                existingOrder.quantity.eq(normalizedQuantity!)
-                              : normalizedSide === "BUY"
-                              ? existingOrder.quoteAmount?.eq(normalizedQuoteAmount!) === true
-                              : existingOrder.quantity.eq(normalizedQuantity!)
-                    );
-
-                if (!sameRequest) {
-                    throw new OrderError(
-                        "Idempotency key has already been used for a different order",
-                        409
-                    );
-                }
-
-                return {
-                    order: existingOrder,
-                    executedTrades: [],
-                    alreadyProcessed: true,
-                };
+        if (normalizedType === "LIMIT") {
+            if (!existingOrder.price?.eq(normalizedPrice!) || !existingOrder.quantity.eq(normalizedQuantity!)) {
+                throw conflict();
             }
+        } else if (normalizedSide === "BUY") {
+            let originalBudget = existingOrder.quoteAmount;
+            if (originalBudget === null) {
+                // Older MARKET BUY orders did not store quoteAmount. The original
+                // LOCK records the full request budget even after settlement.
+                const lock = await tx.ledgerEntry.findUnique({
+                    where: { idempotencyKey: normalizedKey },
+                    include: { wallet: true },
+                });
+                if (
+                    lock?.type !== "LOCK" ||
+                    lock.referenceType !== "ORDER" ||
+                    lock.referenceId !== existingOrder.id ||
+                    lock.wallet.userId !== userId ||
+                    lock.wallet.assetId !== tradingPair.quoteAsset.id ||
+                    !lock.lockedDelta.eq(normalizedQuoteAmount!) ||
+                    !lock.availableDelta.eq("-" + normalizedQuoteAmount!)
+                ) {
+                    throw conflict();
+                }
+                originalBudget = lock.lockedDelta;
+            }
+            if (!originalBudget.eq(normalizedQuoteAmount!)) throw conflict();
+        } else if (!existingOrder.quantity.eq(normalizedQuantity!)) {
+            throw conflict();
+        }
+
+        return {
+            order: existingOrder,
+            executedTrades: [],
+            alreadyProcessed: true,
+        };
+    };
+
+    try {
+        const result = await prisma.$transaction(async (tx) => {
+            await lockTradingPair(tx, tradingPair.id);
+            const replay = await findOrderReplay(tx);
+            if (replay) return replay;
 
             // Create order first to obtain its ID
             const order = await createOrder(tx, {
@@ -421,13 +437,13 @@ export const placeOrder = async (
                     restingOrders,
                     tradingPair.quoteAsset.decimals,
                     tradingPair.quantityDecimal,
-                    new Prisma.Decimal(normalizedQuoteAmount!)
+                    new FinancialDecimal(normalizedQuoteAmount!)
                 );
 
                 // Market BUY quantity = total executable base quantity
                 const executableQuantity = plannedMatches.reduce(
                     (total, match) => total.add(match.quantity),
-                    new Prisma.Decimal(0)
+                    new FinancialDecimal(0)
                 );
 
                 await tx.order.update({
@@ -455,7 +471,8 @@ export const placeOrder = async (
             //4. Execute the planned matches
             const executedTrades = await executePlannedMatches(
                 tx,
-                plannedMatches
+                plannedMatches,
+                tradingPair.quoteAsset.decimals
             );
 
             //Handle unused funds for MARKET orders
@@ -466,10 +483,10 @@ export const placeOrder = async (
                     //Calculate total quote amount actually spent
                     const totalSpent = executedTrades.reduce(
                         (total, trade) => total.add(trade.quoteQuantity),
-                        new Prisma.Decimal(0)
+                        new FinancialDecimal(0)
                     );
 
-                    const quoteBudget = new Prisma.Decimal(normalizedQuoteAmount!);
+                    const quoteBudget = new FinancialDecimal(normalizedQuoteAmount!);
 
                     //Calculate unused quote budget
                     const remainingBudget = quoteBudget.sub(totalSpent);
@@ -503,10 +520,10 @@ export const placeOrder = async (
                     //MARKET SELL: calculate  remaining base quantity
                     const totalSold = executedTrades.reduce(
                         (total, trade) => total.add(trade.quantity),
-                        new Prisma.Decimal(0)
+                        new FinancialDecimal(0)
                     );
 
-                    const requestedQuantity = new Prisma.Decimal(normalizedQuantity!);
+                    const requestedQuantity = new FinancialDecimal(normalizedQuantity!);
 
                     const remainingQuantity = requestedQuantity.sub(totalSold);
 
@@ -554,7 +571,19 @@ export const placeOrder = async (
                 executedTrades,
                 alreadyProcessed: false,
             };
-
+        }).catch(async (error: unknown) => {
+            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+                // A different pair can commit the same key after our initial read.
+                // Check the committed record after the losing transaction rolls back.
+                const replay = await findOrderReplay(prisma);
+                if (replay) return replay;
+                const ledgerEntry = await prisma.ledgerEntry.findUnique({
+                    where: { idempotencyKey: normalizedKey },
+                    select: { id: true },
+                });
+                if (ledgerEntry) throw new Error("IDEMPOTENCY_KEY_REUSED");
+            }
+            throw error;
         });
 
         //Broadcast only for newly processed orders
@@ -871,7 +900,7 @@ export const cancelOrder = async (
                 throw new OrderError("Order not found", 404)
             }
 
-            const remainingQuantity = order.quantity.sub(
+            const remainingQuantity = new FinancialDecimal(order.quantity).sub(
                 order.filledQuantity
             );
 
@@ -896,7 +925,7 @@ export const cancelOrder = async (
                 }
 
                 //Total quote amount originally reserved
-                const originalReservation = order.price
+                const originalReservation = new FinancialDecimal(order.price)
                     .mul(order.quantity)
                     .toDecimalPlaces(
                         order.tradingPair.quoteAsset.decimals,
@@ -904,7 +933,7 @@ export const cancelOrder = async (
                     );
 
                 //Quote amount already consumed by executed trades
-                const consumedReservation = order.price
+                const consumedReservation = new FinancialDecimal(order.price)
                      .mul(order.filledQuantity)
                      .toDecimalPlaces(
                         order.tradingPair.quoteAsset.decimals,

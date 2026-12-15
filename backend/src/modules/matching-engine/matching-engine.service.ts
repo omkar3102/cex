@@ -1,3 +1,4 @@
+import { FinancialDecimal, calculateQuoteQuantity } from "./financial-decimal.js";
 import { Prisma } from "../../generated/prisma/client.js";
 
 
@@ -49,7 +50,7 @@ export const calculateMatches =  (
 
     const matches: PlannedMatch[] = [];
 
-    let incomingRemaining = incomingOrder.quantity.sub(
+    let incomingRemaining = new FinancialDecimal(incomingOrder.quantity).sub(
         incomingOrder.filledQuantity
     );
 
@@ -77,7 +78,7 @@ export const calculateMatches =  (
             continue;
         }
 
-        const restingRemaining = restingOrder.quantity.sub(
+        const restingRemaining = new FinancialDecimal(restingOrder.quantity).sub(
             restingOrder.filledQuantity,
         );
 
@@ -96,7 +97,7 @@ export const calculateMatches =  (
         }
 
         //Calculate executable quantity
-        const executedQuantity = Prisma.Decimal.min(
+        const executedQuantity = FinancialDecimal.min(
             incomingRemaining,
             restingRemaining
         );
@@ -104,13 +105,8 @@ export const calculateMatches =  (
         //The resting order determines execution price
         const executionPrice = restingOrder.price;
 
-        const quoteQuantity = executedQuantity.mul(
-            executionPrice
-        )
-        .toDecimalPlaces(
-            quoteAssetDecimals,
-            Prisma.Decimal.ROUND_DOWN
-        );
+        const quoteQuantity = calculateQuoteQuantity(executionPrice, executedQuantity, quoteAssetDecimals);
+        if (quoteQuantity.lte(0)) continue;
 
         matches.push({
             buyOrderId: 
@@ -191,10 +187,10 @@ export const calculateMarketMatches = (
     const matches: PlannedMatch[] = [];
 
     let incomingRemaining = incomingOrder.side === "SELL"
-        ? incomingOrder.quantity.sub(incomingOrder.filledQuantity)
-        : new Prisma.Decimal(0);
+        ? new FinancialDecimal(incomingOrder.quantity).sub(incomingOrder.filledQuantity)
+        : new FinancialDecimal(0);
 
-    let remainingBudget = quoteBudget ?? new Prisma.Decimal(0);
+    let remainingBudget = new FinancialDecimal(quoteBudget ?? 0);
 
     for (const restingOrder of restingOrders){
 
@@ -202,7 +198,7 @@ export const calculateMarketMatches = (
         if (restingOrder.side === incomingOrder.side ) continue;
         if (!restingOrder.price || restingOrder.price.lte(0)) continue;
 
-        const restingRemaining = restingOrder.quantity.sub(
+        const restingRemaining = new FinancialDecimal(restingOrder.quantity).sub(
             restingOrder.filledQuantity
         )
 
@@ -219,14 +215,14 @@ export const calculateMarketMatches = (
                 Prisma.Decimal.ROUND_DOWN
             );
 
-            executedQuantity = Prisma.Decimal.min(
+            executedQuantity = FinancialDecimal.min(
                 restingRemaining,
                 affordableQuantity
             );
 
         } else {
 
-            executedQuantity =  Prisma.Decimal.min(
+            executedQuantity =  FinancialDecimal.min(
                 incomingRemaining,
                 restingRemaining
             );
@@ -236,7 +232,7 @@ export const calculateMarketMatches = (
 
         const executionPrice = restingOrder.price;
 
-        const quoteQuantity = executedQuantity.mul(executionPrice).toDecimalPlaces(quoteAssetDecimals, Prisma.Decimal.ROUND_DOWN);
+        const quoteQuantity = calculateQuoteQuantity(executionPrice, executedQuantity, quoteAssetDecimals);
         
         if(quoteQuantity.lte(0)) continue;
 

@@ -1,3 +1,4 @@
+import { FinancialDecimal } from "../matching-engine/financial-decimal.js";
 import { Prisma } from "../../generated/prisma/client.js";
 
 import { findAllFeeWalletBalances } from "./fee-wallet.repository.js";
@@ -27,7 +28,7 @@ export const calculateTradingFee = (
 
     const feeRate  = FEE_RATES[role];
 
-    const fee = receivedAmount.mul(feeRate)
+    const fee = new FinancialDecimal(receivedAmount).mul(feeRate)
                 .toDecimalPlaces(assetDecimals, Prisma.Decimal.ROUND_DOWN);
     
     return fee;

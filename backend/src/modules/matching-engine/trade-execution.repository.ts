@@ -1,10 +1,12 @@
+import { FinancialDecimal, calculateQuoteQuantity } from "./financial-decimal.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { PlannedMatch } from "./matching-engine.service.js"
 import { settleTrade } from "./settlement.repository.js";
 
 export const executePlannedMatches = async (
     tx: Prisma.TransactionClient,
-    plannedMatches: PlannedMatch[]
+    plannedMatches: PlannedMatch[],
+    quoteAssetDecimals: number
 ) => {
     const executedTrades = []
 
@@ -70,9 +72,8 @@ export const executePlannedMatches = async (
         if(
             match.quantity.lte(0) ||
             match.price.lte(0) ||
-            !match.quoteQuantity.eq(
-                match.price.mul(match.quantity)
-            ) 
+            match.quoteQuantity.lte(0) ||
+            !match.quoteQuantity.eq(calculateQuoteQuantity(match.price, match.quantity, quoteAssetDecimals))
         ) {
             throw new Error("INVALID_TRADE_VALUES");
         }
@@ -121,11 +122,11 @@ export const executePlannedMatches = async (
             }
 
         //4. Calculate remaining quantities
-        const buyRemaining = buyOrder.quantity.sub(
+        const buyRemaining = new FinancialDecimal(buyOrder.quantity).sub(
             buyOrder.filledQuantity
         );
 
-        const sellRemaining = sellOrder.quantity.sub(
+        const sellRemaining = new FinancialDecimal(sellOrder.quantity).sub(
             sellOrder.filledQuantity
         );
 
@@ -137,10 +138,10 @@ export const executePlannedMatches = async (
         }
 
         //5. Calculate new filled quantities
-        const newBuyFilled = buyOrder.filledQuantity.add(
+        const newBuyFilled = new FinancialDecimal(buyOrder.filledQuantity).add(
             match.quantity
         )
-         const newSellFilled = sellOrder.filledQuantity.add(
+         const newSellFilled = new FinancialDecimal(sellOrder.filledQuantity).add(
             match.quantity
         );
 

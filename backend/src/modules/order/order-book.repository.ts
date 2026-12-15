@@ -43,8 +43,7 @@ export const findMatchingSellOrders = async (
           AND "userId" <> ${incomingUserId}
         ORDER BY
            "price" ASC,
-           "createdAt" ASC,
-           "id"  ASC
+           "admissionSequence" ASC
         FOR UPDATE
         `;
 };
@@ -65,8 +64,7 @@ export const findMatchingBuyOrders = async (
           AND "userId" <> ${incomingUserId}
         ORDER BY
           "price" DESC,
-          "createdAt" ASC,
-          "id" ASC
+          "admissionSequence" ASC
         FOR UPDATE
     `;
 };
@@ -87,8 +85,7 @@ export const findMarketBuyOrders = async (
       AND "userId" <> ${incomingUserId}
     ORDER BY
       "price" ASC,
-      "createdAt" ASC,
-      "id" ASC
+      "admissionSequence" ASC
     FOR UPDATE
     `
 }
@@ -109,8 +106,7 @@ export const findMarketSellOrders = async (
       AND "userId" <> ${incomingUserId}
     ORDER BY
         "price" DESC,
-        "createdAt" ASC,
-        "id" ASC
+        "admissionSequence" ASC
     FOR UPDATE
     `;
 };

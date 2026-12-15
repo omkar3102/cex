@@ -24,6 +24,7 @@ export const createOrder = async (
             status: data.status,
             price: data.price,
             quantity: data.quantity,
+            quoteAmount: data.quoteAmount,
             idempotencyKey: data.idempotencyKey,
         },
         include: {
@@ -42,6 +43,7 @@ export const findOrderById = async (
     userId: string,
 ) => {
     return await prisma.order.findFirst({
+        omit: { admissionSequence: true },
         where: {
             id: orderId,
             userId,
@@ -65,6 +67,7 @@ export const findUserOrders = async (
     cursor?: string,
 ) => {
     return await prisma.order.findMany({
+        omit: { admissionSequence: true },
         where: {
             userId,
         },

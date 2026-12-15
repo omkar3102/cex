@@ -1,3 +1,4 @@
+import { FinancialDecimal, calculateQuoteQuantity } from "./financial-decimal.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { calculateTradingFee } from "../fee/fee-wallet.service.js";
 import { collectTradingFee } from "../fee/fee-wallet.repository.js";
@@ -201,16 +202,12 @@ if (sellOrder.tradingPairId !== tradingPair.id) {
     }
 
     //3. Validate trade amounts
-    const expectedQuoteQuantity = trade.price
-    .mul(trade.quantity)
-    .toDecimalPlaces(
-        tradingPair.quoteAsset.decimals,
-        Prisma.Decimal.ROUND_DOWN
-    );
+    const expectedQuoteQuantity = calculateQuoteQuantity(trade.price, trade.quantity, tradingPair.quoteAsset.decimals);
 
     if (
         trade.quantity.lte(0) ||
         trade.price.lte(0) ||
+        trade.quoteQuantity.lte(0) ||
         !trade.quoteQuantity.eq(
             expectedQuoteQuantity
         )
@@ -240,7 +237,7 @@ buyOrder.filledQuantity.gt(buyOrder.quantity)) {
 }
 
     //Calculate cumulative filled quantity before this trade
-    const previousFilledQuantity = buyOrder.filledQuantity.sub(
+    const previousFilledQuantity = new FinancialDecimal(buyOrder.filledQuantity).sub(
         trade.quantity
     );
 
@@ -264,21 +261,21 @@ buyOrder.filledQuantity.gt(buyOrder.quantity)) {
         }
 
         //Calculate cumulative filled quantity before this trade
-        const previousFilledQuantity = buyOrder.filledQuantity.sub(
+        const previousFilledQuantity = new FinancialDecimal(buyOrder.filledQuantity).sub(
             trade.quantity
         );
 
         const currentFilledQuantity = buyOrder.filledQuantity;
 
         //Calculate cumulative reserved quote amounts
-        const reservedBefore = buyOrder.price
+        const reservedBefore = new FinancialDecimal(buyOrder.price)
                .mul(previousFilledQuantity)
                .toDecimalPlaces(
                 tradingPair.quoteAsset.decimals,
                 Prisma.Decimal.ROUND_UP
                );
 
-        const reservedAfter = buyOrder.price
+        const reservedAfter = new FinancialDecimal(buyOrder.price)
                 .mul(currentFilledQuantity)
                 .toDecimalPlaces(
                     tradingPair.quoteAsset.decimals,
@@ -323,9 +320,9 @@ buyOrder.filledQuantity.gt(buyOrder.quantity)) {
     );
 
     //Calculate net amounts received by traders
-    const buyerNetAmount = trade.quantity.sub(buyerFee);
+    const buyerNetAmount = new FinancialDecimal(trade.quantity).sub(buyerFee);
 
-    const sellerNetAmount = trade.quoteQuantity.sub(sellerFee);
+    const sellerNetAmount = new FinancialDecimal(trade.quoteQuantity).sub(sellerFee);
 
     if(
        buyerFee.isNegative() ||

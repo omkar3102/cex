@@ -31,6 +31,7 @@ export type OrderAvgAggregateOutputType = {
   quantity: runtime.Decimal | null
   filledQuantity: runtime.Decimal | null
   quoteAmount: runtime.Decimal | null
+  admissionSequence: number | null
 }
 
 export type OrderSumAggregateOutputType = {
@@ -38,6 +39,7 @@ export type OrderSumAggregateOutputType = {
   quantity: runtime.Decimal | null
   filledQuantity: runtime.Decimal | null
   quoteAmount: runtime.Decimal | null
+  admissionSequence: bigint | null
 }
 
 export type OrderMinAggregateOutputType = {
@@ -51,6 +53,7 @@ export type OrderMinAggregateOutputType = {
   quantity: runtime.Decimal | null
   filledQuantity: runtime.Decimal | null
   quoteAmount: runtime.Decimal | null
+  admissionSequence: bigint | null
   createdAt: Date | null
   updatedAt: Date | null
   idempotencyKey: string | null
@@ -67,6 +70,7 @@ export type OrderMaxAggregateOutputType = {
   quantity: runtime.Decimal | null
   filledQuantity: runtime.Decimal | null
   quoteAmount: runtime.Decimal | null
+  admissionSequence: bigint | null
   createdAt: Date | null
   updatedAt: Date | null
   idempotencyKey: string | null
@@ -83,6 +87,7 @@ export type OrderCountAggregateOutputType = {
   quantity: number
   filledQuantity: number
   quoteAmount: number
+  admissionSequence: number
   createdAt: number
   updatedAt: number
   idempotencyKey: number
@@ -95,6 +100,7 @@ export type OrderAvgAggregateInputType = {
   quantity?: true
   filledQuantity?: true
   quoteAmount?: true
+  admissionSequence?: true
 }
 
 export type OrderSumAggregateInputType = {
@@ -102,6 +108,7 @@ export type OrderSumAggregateInputType = {
   quantity?: true
   filledQuantity?: true
   quoteAmount?: true
+  admissionSequence?: true
 }
 
 export type OrderMinAggregateInputType = {
@@ -115,6 +122,7 @@ export type OrderMinAggregateInputType = {
   quantity?: true
   filledQuantity?: true
   quoteAmount?: true
+  admissionSequence?: true
   createdAt?: true
   updatedAt?: true
   idempotencyKey?: true
@@ -131,6 +139,7 @@ export type OrderMaxAggregateInputType = {
   quantity?: true
   filledQuantity?: true
   quoteAmount?: true
+  admissionSequence?: true
   createdAt?: true
   updatedAt?: true
   idempotencyKey?: true
@@ -147,6 +156,7 @@ export type OrderCountAggregateInputType = {
   quantity?: true
   filledQuantity?: true
   quoteAmount?: true
+  admissionSequence?: true
   createdAt?: true
   updatedAt?: true
   idempotencyKey?: true
@@ -250,6 +260,7 @@ export type OrderGroupByOutputType = {
   quantity: runtime.Decimal
   filledQuantity: runtime.Decimal
   quoteAmount: runtime.Decimal | null
+  admissionSequence: bigint
   createdAt: Date
   updatedAt: Date
   idempotencyKey: string | null
@@ -289,6 +300,7 @@ export type OrderWhereInput = {
   quantity?: Prisma.DecimalFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: Prisma.DecimalFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: Prisma.DecimalNullableFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: Prisma.BigIntFilter<"Order"> | bigint | number
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   idempotencyKey?: Prisma.StringNullableFilter<"Order"> | string | null
@@ -309,6 +321,7 @@ export type OrderOrderByWithRelationInput = {
   quantity?: Prisma.SortOrder
   filledQuantity?: Prisma.SortOrder
   quoteAmount?: Prisma.SortOrderInput | Prisma.SortOrder
+  admissionSequence?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -320,6 +333,7 @@ export type OrderOrderByWithRelationInput = {
 
 export type OrderWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  admissionSequence?: bigint | number
   idempotencyKey?: string
   AND?: Prisma.OrderWhereInput | Prisma.OrderWhereInput[]
   OR?: Prisma.OrderWhereInput[]
@@ -339,7 +353,7 @@ export type OrderWhereUniqueInput = Prisma.AtLeast<{
   sellTrades?: Prisma.TradeListRelationFilter
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   tradingPair?: Prisma.XOR<Prisma.TradingPairScalarRelationFilter, Prisma.TradingPairWhereInput>
-}, "id" | "idempotencyKey">
+}, "id" | "admissionSequence" | "idempotencyKey">
 
 export type OrderOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -352,6 +366,7 @@ export type OrderOrderByWithAggregationInput = {
   quantity?: Prisma.SortOrder
   filledQuantity?: Prisma.SortOrder
   quoteAmount?: Prisma.SortOrderInput | Prisma.SortOrder
+  admissionSequence?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -376,6 +391,7 @@ export type OrderScalarWhereWithAggregatesInput = {
   quantity?: Prisma.DecimalWithAggregatesFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: Prisma.DecimalWithAggregatesFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: Prisma.DecimalNullableWithAggregatesFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: Prisma.BigIntWithAggregatesFilter<"Order"> | bigint | number
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Order"> | Date | string
   idempotencyKey?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
@@ -390,6 +406,7 @@ export type OrderCreateInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: bigint | number
   createdAt?: Date | string
   updatedAt?: Date | string
   idempotencyKey?: string | null
@@ -410,6 +427,7 @@ export type OrderUncheckedCreateInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: bigint | number
   createdAt?: Date | string
   updatedAt?: Date | string
   idempotencyKey?: string | null
@@ -426,6 +444,7 @@ export type OrderUpdateInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -446,6 +465,7 @@ export type OrderUncheckedUpdateInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -464,6 +484,7 @@ export type OrderCreateManyInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: bigint | number
   createdAt?: Date | string
   updatedAt?: Date | string
   idempotencyKey?: string | null
@@ -478,6 +499,7 @@ export type OrderUpdateManyMutationInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -494,6 +516,7 @@ export type OrderUncheckedUpdateManyInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -520,6 +543,7 @@ export type OrderCountOrderByAggregateInput = {
   quantity?: Prisma.SortOrder
   filledQuantity?: Prisma.SortOrder
   quoteAmount?: Prisma.SortOrder
+  admissionSequence?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
@@ -530,6 +554,7 @@ export type OrderAvgOrderByAggregateInput = {
   quantity?: Prisma.SortOrder
   filledQuantity?: Prisma.SortOrder
   quoteAmount?: Prisma.SortOrder
+  admissionSequence?: Prisma.SortOrder
 }
 
 export type OrderMaxOrderByAggregateInput = {
@@ -543,6 +568,7 @@ export type OrderMaxOrderByAggregateInput = {
   quantity?: Prisma.SortOrder
   filledQuantity?: Prisma.SortOrder
   quoteAmount?: Prisma.SortOrder
+  admissionSequence?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
@@ -559,6 +585,7 @@ export type OrderMinOrderByAggregateInput = {
   quantity?: Prisma.SortOrder
   filledQuantity?: Prisma.SortOrder
   quoteAmount?: Prisma.SortOrder
+  admissionSequence?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
@@ -569,6 +596,7 @@ export type OrderSumOrderByAggregateInput = {
   quantity?: Prisma.SortOrder
   filledQuantity?: Prisma.SortOrder
   quoteAmount?: Prisma.SortOrder
+  admissionSequence?: Prisma.SortOrder
 }
 
 export type OrderScalarRelationFilter = {
@@ -668,6 +696,14 @@ export type NullableDecimalFieldUpdateOperationsInput = {
   divide?: runtime.Decimal | runtime.DecimalJsLike | number | string
 }
 
+export type BigIntFieldUpdateOperationsInput = {
+  set?: bigint | number
+  increment?: bigint | number
+  decrement?: bigint | number
+  multiply?: bigint | number
+  divide?: bigint | number
+}
+
 export type OrderCreateNestedOneWithoutBuyTradesInput = {
   create?: Prisma.XOR<Prisma.OrderCreateWithoutBuyTradesInput, Prisma.OrderUncheckedCreateWithoutBuyTradesInput>
   connectOrCreate?: Prisma.OrderCreateOrConnectWithoutBuyTradesInput
@@ -705,6 +741,7 @@ export type OrderCreateWithoutUserInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: bigint | number
   createdAt?: Date | string
   updatedAt?: Date | string
   idempotencyKey?: string | null
@@ -723,6 +760,7 @@ export type OrderUncheckedCreateWithoutUserInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: bigint | number
   createdAt?: Date | string
   updatedAt?: Date | string
   idempotencyKey?: string | null
@@ -770,6 +808,7 @@ export type OrderScalarWhereInput = {
   quantity?: Prisma.DecimalFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: Prisma.DecimalFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: Prisma.DecimalNullableFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: Prisma.BigIntFilter<"Order"> | bigint | number
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   idempotencyKey?: Prisma.StringNullableFilter<"Order"> | string | null
@@ -784,6 +823,7 @@ export type OrderCreateWithoutTradingPairInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: bigint | number
   createdAt?: Date | string
   updatedAt?: Date | string
   idempotencyKey?: string | null
@@ -802,6 +842,7 @@ export type OrderUncheckedCreateWithoutTradingPairInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: bigint | number
   createdAt?: Date | string
   updatedAt?: Date | string
   idempotencyKey?: string | null
@@ -844,6 +885,7 @@ export type OrderCreateWithoutBuyTradesInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: bigint | number
   createdAt?: Date | string
   updatedAt?: Date | string
   idempotencyKey?: string | null
@@ -863,6 +905,7 @@ export type OrderUncheckedCreateWithoutBuyTradesInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: bigint | number
   createdAt?: Date | string
   updatedAt?: Date | string
   idempotencyKey?: string | null
@@ -883,6 +926,7 @@ export type OrderCreateWithoutSellTradesInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: bigint | number
   createdAt?: Date | string
   updatedAt?: Date | string
   idempotencyKey?: string | null
@@ -902,6 +946,7 @@ export type OrderUncheckedCreateWithoutSellTradesInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: bigint | number
   createdAt?: Date | string
   updatedAt?: Date | string
   idempotencyKey?: string | null
@@ -933,6 +978,7 @@ export type OrderUpdateWithoutBuyTradesInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -952,6 +998,7 @@ export type OrderUncheckedUpdateWithoutBuyTradesInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -978,6 +1025,7 @@ export type OrderUpdateWithoutSellTradesInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -997,6 +1045,7 @@ export type OrderUncheckedUpdateWithoutSellTradesInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1013,6 +1062,7 @@ export type OrderCreateManyUserInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: bigint | number
   createdAt?: Date | string
   updatedAt?: Date | string
   idempotencyKey?: string | null
@@ -1027,6 +1077,7 @@ export type OrderUpdateWithoutUserInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1045,6 +1096,7 @@ export type OrderUncheckedUpdateWithoutUserInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1062,6 +1114,7 @@ export type OrderUncheckedUpdateManyWithoutUserInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1077,6 +1130,7 @@ export type OrderCreateManyTradingPairInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: bigint | number
   createdAt?: Date | string
   updatedAt?: Date | string
   idempotencyKey?: string | null
@@ -1091,6 +1145,7 @@ export type OrderUpdateWithoutTradingPairInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1109,6 +1164,7 @@ export type OrderUncheckedUpdateWithoutTradingPairInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1126,6 +1182,7 @@ export type OrderUncheckedUpdateManyWithoutTradingPairInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   filledQuantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   quoteAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  admissionSequence?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1182,6 +1239,7 @@ export type OrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   quantity?: boolean
   filledQuantity?: boolean
   quoteAmount?: boolean
+  admissionSequence?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   idempotencyKey?: boolean
@@ -1203,6 +1261,7 @@ export type OrderSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   quantity?: boolean
   filledQuantity?: boolean
   quoteAmount?: boolean
+  admissionSequence?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   idempotencyKey?: boolean
@@ -1221,6 +1280,7 @@ export type OrderSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   quantity?: boolean
   filledQuantity?: boolean
   quoteAmount?: boolean
+  admissionSequence?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   idempotencyKey?: boolean
@@ -1239,12 +1299,13 @@ export type OrderSelectScalar = {
   quantity?: boolean
   filledQuantity?: boolean
   quoteAmount?: boolean
+  admissionSequence?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   idempotencyKey?: boolean
 }
 
-export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "tradingPairId" | "side" | "type" | "status" | "price" | "quantity" | "filledQuantity" | "quoteAmount" | "createdAt" | "updatedAt" | "idempotencyKey", ExtArgs["result"]["order"]>
+export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "tradingPairId" | "side" | "type" | "status" | "price" | "quantity" | "filledQuantity" | "quoteAmount" | "admissionSequence" | "createdAt" | "updatedAt" | "idempotencyKey", ExtArgs["result"]["order"]>
 export type OrderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   buyTrades?: boolean | Prisma.Order$buyTradesArgs<ExtArgs>
   sellTrades?: boolean | Prisma.Order$sellTradesArgs<ExtArgs>
@@ -1280,6 +1341,7 @@ export type $OrderPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     quantity: runtime.Decimal
     filledQuantity: runtime.Decimal
     quoteAmount: runtime.Decimal | null
+    admissionSequence: bigint
     createdAt: Date
     updatedAt: Date
     idempotencyKey: string | null
@@ -1720,6 +1782,7 @@ export interface OrderFieldRefs {
   readonly quantity: Prisma.FieldRef<"Order", 'Decimal'>
   readonly filledQuantity: Prisma.FieldRef<"Order", 'Decimal'>
   readonly quoteAmount: Prisma.FieldRef<"Order", 'Decimal'>
+  readonly admissionSequence: Prisma.FieldRef<"Order", 'BigInt'>
   readonly createdAt: Prisma.FieldRef<"Order", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Order", 'DateTime'>
   readonly idempotencyKey: Prisma.FieldRef<"Order", 'String'>

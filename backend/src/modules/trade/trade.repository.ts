@@ -8,14 +8,7 @@ export const findTradesByTradingPair = async (
         where: {
             tradingPairId,
         },
-        orderBy: [
-            {
-                createdAt: "desc",
-            },
-            {
-                id: "desc",
-            },
-        ],
+        orderBy: { executionSequence: "desc" },
         take: limit,
         select: {
             id: true,
@@ -38,14 +31,7 @@ export const findTradeByUser = async (
                 { sellerId: userId },
             ]
         },
-        orderBy: [
-            {
-                createdAt: "desc",
-            },
-            {
-                id: "desc"
-            },
-        ],
+        orderBy: { executionSequence: "desc" },
         take: limit,
         select: {
             id: true,
@@ -89,10 +75,7 @@ export const findTickerDataByTradingPair = async (
             where: {
                 tradingPairId,
             },
-            orderBy: [
-                { createdAt: "desc" },
-                {id: "desc"},
-            ],
+            orderBy: { executionSequence: "desc" },
             select: {
                 price: true,
                 createdAt: true,
@@ -107,10 +90,7 @@ export const findTickerDataByTradingPair = async (
                     gte: startTime,
                 }
             },
-            orderBy: [
-                { createdAt: "asc" },
-                {id: "asc"},
-            ],
+            orderBy: { executionSequence: "asc" },
             select: {
                 price: true,
             },

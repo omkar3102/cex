@@ -9,7 +9,7 @@ import {
 
 
 // import { generateRefreshToken  } from './token.service.js';
-import { createRefreshSession, findRefreshSession, revokeRefreshSession, rotateRefreshSession } from './session.repository.js';
+import { createRefreshSession, findRefreshSession, revokeRefreshFamily, rotateRefreshSession } from './session.repository.js';
 
 
 import type { RegisterInput } from './auth.types.js';
@@ -131,14 +131,7 @@ export const logoutUser = async (refreshToken: unknown) => {
         return;
     }
 
-    const tokenHash = hashRefreshToken(refreshToken);
-
-    const session = await findRefreshSession(tokenHash);
-
-    if(!session || session.revokedAt !== null) {
-        return;
-    }
-    await revokeRefreshSession(session.id);
+    await revokeRefreshFamily(hashRefreshToken(refreshToken));
     
 };
 

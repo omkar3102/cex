@@ -171,6 +171,7 @@ export const OrderScalarFieldEnum = {
   quantity: 'quantity',
   filledQuantity: 'filledQuantity',
   quoteAmount: 'quoteAmount',
+  admissionSequence: 'admissionSequence',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   idempotencyKey: 'idempotencyKey'
@@ -189,6 +190,7 @@ export const TradeScalarFieldEnum = {
   price: 'price',
   quantity: 'quantity',
   quoteQuantity: 'quoteQuantity',
+  executionSequence: 'executionSequence',
   createdAt: 'createdAt',
   buyerRole: 'buyerRole',
   sellerRole: 'sellerRole',

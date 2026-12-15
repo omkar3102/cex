@@ -1297,6 +1297,7 @@ export const OrderScalarFieldEnum = {
   quantity: 'quantity',
   filledQuantity: 'filledQuantity',
   quoteAmount: 'quoteAmount',
+  admissionSequence: 'admissionSequence',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   idempotencyKey: 'idempotencyKey'
@@ -1315,6 +1316,7 @@ export const TradeScalarFieldEnum = {
   price: 'price',
   quantity: 'quantity',
   quoteQuantity: 'quoteQuantity',
+  executionSequence: 'executionSequence',
   createdAt: 'createdAt',
   buyerRole: 'buyerRole',
   sellerRole: 'sellerRole',
@@ -1455,6 +1457,20 @@ export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
  */
 export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal[]'>
     
+
+
+/**
+ * Reference to a field of type 'BigInt'
+ */
+export type BigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt'>
+
+
+
+/**
+ * Reference to a field of type 'BigInt[]'
+ */
+export type ListBigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt[]'>
+
 
 
 /**

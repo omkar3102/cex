@@ -1,3 +1,4 @@
+import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../db/prisma.js";
 
 interface CreateRefreshSessionInput {
@@ -34,122 +35,62 @@ export const findRefreshSession = async (tokenHash: string) => {
     })
 }
 
-export const revokeRefreshSession = async (id : string) => {
-    return prisma.refreshSession.updateMany({
-        where: {
-            id,
-            revokedAt: null
-        },
-        data: {
-            revokedAt: new Date(),
-        }
-    })
+async function lockRefreshFamily(tx: Prisma.TransactionClient, familyId: string) {
+    await tx.$queryRaw`
+        SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${familyId}, 641103))
+    `;
 }
 
-export const revokeTokenFamily = async (familyId: string) => {
-    return prisma.refreshSession.updateMany({
-        where: {
-            familyId,
-            revokedAt: null,
-        },
-        data: {
-            revokedAt: new Date(),
-        },
-    })
+function revokeActiveSessions(tx: Prisma.TransactionClient, familyId: string, now: Date) {
+    return tx.refreshSession.updateMany({
+        where: { familyId, revokedAt: null },
+        data: { revokedAt: now },
+    });
 }
 
-export const rotateRefreshSession = async (
-    data: RotateRefreshSessionInput
-) => {
-    return prisma.$transaction(async (tx) => {
+export const revokeRefreshFamily = async (tokenHash: string) => {
+    const session = await findRefreshSession(tokenHash);
+    if (!session) return;
+
+    await prisma.$transaction(async tx => {
+        await lockRefreshFamily(tx, session.familyId);
+        // Rotation may have committed a successor while logout was waiting.
+        await revokeActiveSessions(tx, session.familyId, new Date());
+    });
+};
+
+export const rotateRefreshSession = async (data: RotateRefreshSessionInput) => {
+    const session = await findRefreshSession(data.oldTokenHash);
+    if (!session) return { status: "NOT_FOUND" as const };
+
+    return prisma.$transaction(async tx => {
+        await lockRefreshFamily(tx, session.familyId);
+        const current = await tx.refreshSession.findUnique({ where: { id: session.id } });
+        if (!current) return { status: "NOT_FOUND" as const };
+
         const now = new Date();
-
-        //1. Find the existing session
-        const existingSession = await tx.refreshSession.findUnique({
-            where: {
-                tokenHash: data.oldTokenHash,
-            },
-        });
-
-        if(!existingSession) {
-            return {status: "NOT_FOUND" as const};
-        }
-
-        //2. Detect reuse of an already-revoked token
-        if(existingSession.revokedAt !== null) {
-            await tx.refreshSession.updateMany({
-                where: {
-                    familyId: existingSession.familyId,
-                    revokedAt: null,
-                },
-                data: {
-                    revokedAt: now,
-                }
-            });
+        if (current.revokedAt !== null) {
+            await revokeActiveSessions(tx, current.familyId, now);
             return { status: "REUSED" as const };
         }
+        if (current.expiresAt <= now) return { status: "EXPIRED" as const };
 
-        //3. Reject expired tokens
-        if(existingSession.expiresAt <= now) {
-            return { status: "EXPIRED" as const };
-
-        }
-
-        //4. Atomically claim the old refresh token
-        const revoked = await tx.refreshSession.updateMany({
-            where: { 
-                id: existingSession.id,
-                revokedAt: null,
-                expiresAt: {
-                    gt: now
-                },
-            },
-            data: {
-                revokedAt: now,
-
-            },
+        await tx.refreshSession.update({
+            where: { id: current.id },
+            data: { revokedAt: now },
         });
-
-        //another request may have rotated this token
-        if (revoked.count !== 1) {
-            const latestSession = await tx.refreshSession.findUnique({
-                where: {
-                    id: existingSession.id,
-                },
-            });
-
-            if(latestSession?.revokedAt !== null) {
-                await tx.refreshSession.updateMany({
-                    where: {
-                        familyId: existingSession.familyId,
-                        revokedAt: null,
-                    },
-                    data: {
-                        revokedAt: now
-                    },
-                });
-
-                return { status: "REUSED" as const };
-            }
-
-            return {status: "EXPIRED" as const }
-        }
-
-        //create replacement session in the same family
         await tx.refreshSession.create({
             data: {
-                userId: existingSession.userId,
+                userId: current.userId,
                 tokenHash: data.newTokenHash,
-                familyId: existingSession.familyId,
-                expiresAt: data.newExpiresAt
-            }
+                familyId: current.familyId,
+                expiresAt: data.newExpiresAt,
+            },
         });
-
         return {
             status: "ROTATED" as const,
-            userId: existingSession.userId,
-            familyId: existingSession.familyId,
-        }
-
-    })
-}
+            userId: current.userId,
+            familyId: current.familyId,
+        };
+    });
+};
