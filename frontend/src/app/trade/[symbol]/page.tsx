@@ -8,7 +8,7 @@ export function generateStaticParams() {
 
 export default async function TradePage({ params }: { params: Promise<{ symbol: string }> }) {
   const { symbol } = await params;
-  const market = markets.find(({ slug }) => slug === symbol.toUpperCase());
-  if (!market) notFound();
-  return <TradingTerminal key={market.slug} market={market} />;
+  const slug = symbol.toUpperCase();
+  if (!/^[A-Z0-9]+-[A-Z0-9]+$/.test(slug)) notFound();
+  return <TradingTerminal key={slug} slug={slug}/>;
 }

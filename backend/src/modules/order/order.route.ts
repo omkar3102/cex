@@ -1,3 +1,4 @@
+import { rateLimit } from "../../runtime.js";
 import { Router } from "express";
 
 import { authenticate } from "../../middleware/auth.middleware.js";
@@ -13,13 +14,13 @@ import {
 
 const router = Router();
 
-router.post("/", authenticate, createOrderController);
+router.post("/", authenticate, rateLimit(60, "account"), createOrderController);
 
 router.get("/", authenticate, getOrderHistory);
 
 router.get("/:orderId", authenticate, getOrder);
 
 router.get("/book/:symbol", getOrderBookController);
-router.delete("/:orderId", authenticate, cancelOrderController);
+router.delete("/:orderId", authenticate, rateLimit(60, "account"), cancelOrderController);
 
 export default router;

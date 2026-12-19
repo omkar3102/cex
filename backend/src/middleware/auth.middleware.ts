@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 
 export interface AuthenticatedRequest extends Request {
     userId?: string;
+    accessExpires?: number;
 }
 
 export const authenticate = (
@@ -54,6 +55,7 @@ export const authenticate = (
         }
         // Attach authenticated user's ID to request
         req.userId = decoded.sub;
+        if (decoded.exp) req.accessExpires = decoded.exp * 1000;
     
         // Allow request to continue
         next();

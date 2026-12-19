@@ -1,3 +1,4 @@
+import { notifyAccount } from "../../socket/account.js";
 //BTC supports till 8 decimal places acc to our asset model
 //all financial validations will happen here
 import { findActiveAssetBySymbol } from "../assets/asset.repository.js";
@@ -145,6 +146,7 @@ const normalizeAmount = (
                 )
             }
 
+            if (!result.alreadyProcessed) notifyAccount(userId, { kind: "deposit", asset: normalizedSymbol });
             //7. Return as safe API rep
             return {
                 wallet: {
@@ -315,6 +317,7 @@ const normalizeAmount = (
                 throw new LedgerError("Wallet not found", 404);
             }
 
+            if (!result.alreadyProcessed) notifyAccount(userId, { kind: "withdrawal", asset: normalizedSymbol });
             //7. Return safe API response
             return {
                 wallet: {

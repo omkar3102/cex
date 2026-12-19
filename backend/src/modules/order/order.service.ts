@@ -1,4 +1,5 @@
-import { FinancialDecimal } from "../matching-engine/financial-decimal.js";
+import { notifyAccount } from "../../socket/account.js";
+import { FinancialDecimal, calculateQuoteQuantity } from "../matching-engine/financial-decimal.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../db/prisma.js";
 
@@ -58,7 +59,7 @@ const normalizeOrderAmount = (
 
     if(integer === "0" && fraction.length === 0) {
         throw new OrderError(
-            `${fieldName} must be greater than zero`, 
+            `${fieldName} must be greater than zero`,
              400
         )
     }
@@ -78,7 +79,7 @@ const normalizeOrderAmount = (
     }
 
     return fraction.length > 0
-        ? `${integer}.${fraction}` 
+        ? `${integer}.${fraction}`
         : integer;
 };
 
@@ -157,7 +158,7 @@ export const placeOrder = async (
     if(!tradingPair) {
         throw new OrderError(
             "Trading pair not found or inactive",
-            404        
+            404
         );
     }
 
@@ -176,7 +177,7 @@ export const placeOrder = async (
     let normalizedPrice: string | null = null;
     let normalizedQuantity: string | null = null;
     let normalizedQuoteAmount: string | null = null;
-    
+
     if(normalizedType === "LIMIT") {
         if(quoteAmount !== undefined && quoteAmount !== null) {
             throw new OrderError(
@@ -339,6 +340,23 @@ export const placeOrder = async (
             const replay = await findOrderReplay(tx);
             if (replay) return replay;
 
+            // Honor historical retries before enforcing the minimum on new orders.
+            // Reservation rounds up, but a fill must survive settlement rounding down.
+            if (normalizedType === "LIMIT") {
+                const { decimals, symbol } = tradingPair.quoteAsset;
+                const quote = calculateQuoteQuantity(
+                    new FinancialDecimal(normalizedPrice!),
+                    new FinancialDecimal(normalizedQuantity!),
+                    decimals
+                );
+                if (quote.isZero()) {
+                    const minimum = new FinancialDecimal(10).pow(-decimals).toFixed(decimals);
+                    throw new OrderError(
+                        `Limit order value must be at least ${minimum} ${symbol}`, 400
+                    );
+                }
+            }
+
             // Create order first to obtain its ID
             const order = await createOrder(tx, {
                 userId,
@@ -372,14 +390,14 @@ export const placeOrder = async (
             // }
 
             // //2. Retrieve compatible resting orders
-            // const restingOrders = 
+            // const restingOrders =
             //       normalizedSide === "BUY"
             //       ? await findMatchingSellOrders(
             //         tx,
             //         tradingPair.id,
             //         order.price,
             //         userId,
-            //       ) 
+            //       )
             //       : await findMatchingBuyOrders(
             //         tx,
             //         tradingPair.id,
@@ -546,7 +564,7 @@ export const placeOrder = async (
                     //Expire partially filled or unfilled market orders
                     await tx.order.update({
                         where: {
-                            id: order.id,   
+                            id: order.id,
                         },
                         data: {
                             status: remainingQuantity.gt(0) ? "EXPIRED" : "FILLED",
@@ -588,31 +606,19 @@ export const placeOrder = async (
 
         //Broadcast only for newly processed orders
         if(!result.alreadyProcessed) {
+            notifyAccount(userId, { kind: "order", symbol: normalizedSymbol, side: result.order.side, status: result.order.status });
+            for (const trade of result.executedTrades) {
+                const fill = { kind: "fill", symbol: normalizedSymbol,
+                    quantity: trade.quantity.toFixed(), price: trade.price.toFixed() } as const;
+                notifyAccount(trade.buyerId, { ...fill, side: "BUY" });
+                notifyAccount(trade.sellerId, { ...fill, side: "SELL" });
+            }
             try {
-                console.log("Starting order book broadcast...");
-                console.log("Symbol:", normalizedSymbol);
 
 
                 const orderBook = await getOrderBook(normalizedSymbol);
+                getIO().to(`market:${normalizedSymbol}`).emit("market:orderbook", orderBook);
 
-                console.log("Order book fetched:", orderBook);
-
-                const io = getIO();
-
-                console.log(
-            "Connected sockets in room:",
-            io.sockets.adapter.rooms.get(`market:${normalizedSymbol}`)?.size ?? 0
-        );
-                console.log("Broadcasting to:", `market:${normalizedSymbol}`);
-                console.log("Room members:", getIO().sockets.adapter.rooms.get(
-                    `market:${normalizedSymbol}`
-                ));
-            io.to(`market:${normalizedSymbol}`)
-            .emit("market:orderbook", orderBook);
-
-
-
-                console.log("Order book broadcast emitted successfully");
             } catch (error) {
                 console.error('Failed to broadcast order book update: ', error);
             }
@@ -639,7 +645,6 @@ export const placeOrder = async (
                     );
                 }
 
-                console.log(`Broadcasted ${result.executedTrades.length} trade(s) for ${normalizedSymbol}`);
             } catch (error) {
                 console.error("Failed to broadcast trades: ", error);
             }
@@ -657,11 +662,10 @@ export const placeOrder = async (
                     ticker,
                   });
 
-                  console.log(`Ticker broadcasted for ${normalizedSymbol}`);
             } catch (error) {
                 console.error("Failed to brodcast market ticker: ", error);
             }
-        } 
+        }
 
         // 10. Return safe API response
         return {
@@ -690,7 +694,7 @@ export const placeOrder = async (
                 sellOrderId: trade.sellOrderId,
             })),
 
-            
+
             alreadyProcessed: result.alreadyProcessed,
         };
 
@@ -766,6 +770,7 @@ export const getUserOrder = async (
         userId: string,
         limit: unknown,
         cursor: unknown,
+        openOnly = false,
     ) => {
         if(!userId) {
             throw new OrderError("Authentication required", 401);
@@ -810,7 +815,8 @@ export const getUserOrder = async (
     const orders = await findUserOrders(
         userId,
         parsedLimit,
-        parsedCursor
+        parsedCursor,
+        openOnly
     );
 
     const hasMore = orders.length > parsedLimit;
@@ -866,13 +872,13 @@ export const cancelOrder = async (
             const initialOrder = await tx.order.findFirst({
                 where: {
                     id: normalizedOrderId,
-                    userId, 
+                    userId,
                 },
                 select: {
                     tradingPairId: true,
                 },
             });
-            
+
             if(!initialOrder) {
                 throw new OrderError("Order not found", 404);
             }
@@ -939,7 +945,7 @@ export const cancelOrder = async (
                         order.tradingPair.quoteAsset.decimals,
                         Prisma.Decimal.ROUND_UP
                      );
-                
+
                 //Unlock whatever remains reserved
                 const remainingReservation = originalReservation.sub(
                     consumedReservation
@@ -1048,6 +1054,7 @@ export const cancelOrder = async (
         });
 
         if (!result.alreadyProcessed) {
+            notifyAccount(userId, { kind: "order", symbol: result.symbol, side: result.order.side, status: result.order.status });
             try {
                 const orderBook = await getOrderBook(result.symbol);
 
@@ -1055,9 +1062,6 @@ export const cancelOrder = async (
                     .to(`market:${result.symbol}`)
                     .emit("market:orderbook", orderBook);
 
-                console.log(
-                    `Order book broadcast after cancellation: ${result.symbol}`
-                );
             } catch (error) {
                 console.error(
                     "Failed to broadcast order book after cancellation:",

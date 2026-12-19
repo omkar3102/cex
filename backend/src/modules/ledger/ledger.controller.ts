@@ -79,6 +79,7 @@ export const getLedgerHistory = async (
         }
         
         console.error("Ledger history error", error);
+        return res.status(500).json({ success: false, message: "Unable to load history" });
     }
 }
 
@@ -107,8 +108,8 @@ export const withdraw = async (
             data: result
         });
     } catch (error) {
-        if(error instanceof Error) {
-            return res.status(404).json({
+        if(error instanceof LedgerError) {
+            return res.status(error.statusCode).json({
                 success: false,
                 message: error.message
             });

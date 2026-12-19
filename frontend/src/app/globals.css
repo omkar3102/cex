@@ -30,7 +30,7 @@ nav .current{color:var(--accent)}
 main{padding:9px;max-width:2200px;margin:auto}
 .panel{border:1px solid #202530;background:var(--panel);min-width:0;border-radius:7px;overflow:hidden}
 .stats{display:flex;align-items:center;padding:0 20px;gap:clamp(18px,3.05vw,75px);min-height:80px;overflow:auto;white-space:nowrap}
-.stats>strong{font-size:22px;letter-spacing:-.6px;font-weight:620}
+.stats>strong{font-size:25px;letter-spacing:-.6px;font-weight:620}
 .picker{gap:13px;padding-right:22px;border-right:1px solid #343945}
 .picker>button:first-child{color:#838da0}
 .picker>button[aria-pressed=true]{color:#ffc457}
@@ -41,7 +41,7 @@ main{padding:9px;max-width:2200px;margin:auto}
 .metric{display:grid;gap:4px}
 .metric span,.labels,.recent .bar>span,small{color:var(--quiet);font-size:11.5px}
 .metric b{font-size:13px;white-space:pre}
-.terminal{margin-top:9px;display:grid;gap:9px;grid-template-columns:minmax(270px,22fr) minmax(410px,53fr) minmax(295px,25fr);grid-template-rows:clamp(520px,58vh,700px) minmax(244px,auto);grid-template-areas:"book chart ticket" "recent activity balances"}
+.terminal{margin-top:9px;display:grid;gap:9px;grid-template-columns:minmax(270px,22fr) minmax(410px,53fr) minmax(295px,25fr);grid-template-rows:clamp(572px,63vh,700px) minmax(244px,auto);grid-template-areas:"book chart ticket" "recent activity balances"}
 .book{grid-area:book;display:flex;flex-direction:column}
 .chart{grid-area:chart;display:flex;flex-direction:column}
 .ticket{grid-area:ticket}
@@ -74,7 +74,8 @@ select{border-radius:4px;padding:3px 7px;background:var(--field);color:#d5dbe7;f
 .mid svg{width:17px}
 .mid span{color:var(--quiet);font-size:11px}
 .ratio{padding:8px 15px 13px;font-size:11px}
-.ratio>div:last-child{margin-top:5px;height:4px;border-radius:3px;background:linear-gradient(105deg,var(--green) 55%,#11141b 55% 56%,var(--red) 56%)}
+.ratio>div:last-child{margin-top:6px;height:4px;border-radius:3px;background:var(--red);overflow:hidden}
+.ratio i{display:block;height:100%;background:var(--green);border-right:2px solid var(--panel)}
 .recent .row:not(.labels){height:23px}
 .recent .row span:last-child{color:var(--quiet)}
 .chart.expanded{position:fixed;inset:8px;z-index:30;box-shadow:0 0 0 10px var(--bg)}
@@ -119,7 +120,7 @@ form strong,.field b{color:var(--text);overflow-wrap:anywhere}
 .balances .row:not(.labels){height:42px;border-top:1px solid #1e232d}
 .balances .row.labels{height:35px}
 .activity .balances{border:0}
-.activity .balances .bar{display:none}
+.activity .balances .bar{height:38px}
 .tabs{height:46px;overflow:auto;gap:clamp(12px,1.8vw,36px)}
 .tabs em{font-style:normal;font-size:10px;color:var(--accent);background:#2c2741;padding:2px 6px;border-radius:4px}
 .tablewrap{overflow:auto}
@@ -140,7 +141,7 @@ dialog .pair{font-size:15px}
 .marketlink{padding:14px 4px;justify-content:space-between;border-bottom:1px solid var(--line);width:100%}
 .mobilebar{display:none}
 @media(max-width:1130px){
-  .terminal{grid-template-columns:minmax(260px,30fr) minmax(0,70fr);grid-template-rows:540px auto auto;grid-template-areas:"book chart" "ticket activity" "recent balances"}
+  .terminal{grid-template-columns:minmax(260px,30fr) minmax(0,70fr);grid-template-rows:572px auto auto;grid-template-areas:"book chart" "ticket activity" "recent balances"}
   form{padding:14px}
   .stats{gap:24px}
   .tabs{font-size:12px}
@@ -199,3 +200,150 @@ dialog .pair{font-size:15px}
   .demo svg{display:none}
   .top{padding:0 8px;gap:4px}
 }
+body{font-variant-numeric:tabular-nums}
+button:focus-visible,a:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=checkbox],.slider,progress{accent-color:var(--accent)}
+#profile{position:fixed;inset:55px 14px auto auto;margin:0;background:var(--panel);color:var(--text);padding:18px;border:1px solid var(--line);border-radius:10px;font-size:13px;max-width:92vw;overflow-wrap:anywhere}
+#profile p{color:var(--quiet);margin:12px 0}
+.accent,#profile button,.best,.indicators button[aria-pressed=true]{color:var(--accent)}
+.marketlink b{min-width:60px;text-align:right}
+.marketlink>span:nth-child(2){margin-left:auto}
+.book .row,.recent .row{font-size:clamp(10px,.78vw,12px);padding-inline:10px;gap:3px}
+.book .labels,.recent .labels{font-size:10px}
+.book .level{min-height:21px}
+.ticket form{padding:12px 15px;gap:10px}
+.ticket .field{min-height:43px}
+.ticket .kinds{gap:14px}
+.ticket .best{margin-left:auto;font-size:11px}
+.ticket form label:has(input[type=checkbox]),.filter label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.ticket .slider{width:100%;cursor:pointer;height:18px}
+.ticket .submit:disabled{opacity:.55;cursor:default}
+.ticket .submit{flex:none}
+.filter{padding:9px 13px;font-size:11px;color:var(--quiet)}
+.filter span{color:var(--green)}
+.tablewrap progress{height:5px;display:block;width:45px}
+.tablewrap td{padding:9px 8px}
+.tablewrap small{display:block;font-size:10px;margin-top:4px}
+.badge{display:inline-block;background:var(--field);border-radius:4px;padding:4px 6px;color:#c6cddd}
+.tabs{overflow-y:hidden}
+.dock,.compactToggle{display:none}
+@media(max-width:760px){
+  main{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+  .mobilebar{position:sticky;top:0;z-index:4;background:var(--bg)}
+  .mobilebar button{min-width:20%;justify-content:center}
+  .dock{display:flex;gap:9px;position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);padding:8px 10px calc(10px + env(safe-area-inset-bottom));z-index:5}
+  .dock button{flex:1}
+  .compactToggle{display:flex;padding:12px;color:var(--accent);margin-left:auto}
+  .mobile-Trade.compact .book{display:flex}
+  .compact .book .level{min-height:28px}
+  .book .level{min-height:32px}
+  .book .row,.recent .row{font-size:clamp(10px,3vw,12px)}
+  .chartbar button{min-height:36px;min-width:28px}
+  .allocation button,.sides button,.tablewrap button{min-height:36px}
+  .tablewrap td:first-child,.tablewrap th:first-child{position:sticky;left:0;background:var(--panel);z-index:1}
+  .marketlink .pair{font-size:14px}
+  .ticket .field input{font-size:16px}
+  .mobile-Trade .ticket{order:-1}
+  .stats{row-gap:7px}
+  .metric span{font-size:10px}
+}
+@media(max-width:365px){
+  .chartbar button{padding:3px;min-width:24px}
+  .marketlink{font-size:11px}
+  .marketlink .coin{display:none}
+  .demo{padding:4px}
+  .accountButton{font-size:11px}
+}
+
+.network{padding:9px 14px;background:#31291b;color:#ffd490;margin-bottom:8px}
+.marketError{display:grid;justify-items:center;gap:18px;padding-top:20vh}
+.loadingMarket .panel{background:linear-gradient(110deg,var(--panel),var(--field),var(--panel))}
+@media(max-width:760px){
+  .loadingMarket .terminal .chart{display:block}
+  .mobile-Trade.compact .book{order:-2}
+  .compact .book .level.ask:has(+ .ask + .ask),.compact .book .bid + .bid + .bid{display:none}
+  .compact .book .bar,.compact .ratio{display:none}
+  .compact .book .level{min-height:30px}
+}
+
+.feedStatus{display:flex;align-items:center;gap:8px;padding:8px 6px 0;color:var(--quiet);font-size:12px;flex-wrap:wrap}
+.feedStatus button{color:var(--accent)}
+.feedStatus small{margin-left:auto}
+.browseMarkets{margin:30px auto}
+.marketlink{flex-wrap:wrap}
+@media(max-width:760px){
+  .feedStatus small{margin-left:0}
+  .stats .metric:last-child{display:grid}
+  .stats .metric{min-width:0;overflow-wrap:anywhere}
+  .stats .metric b{white-space:normal}
+}
+
+.noLevels{padding:24px 10px;text-align:center;color:var(--quiet);font-size:12px;margin:auto}
+.recent{max-height:350px;overflow:auto}
+.book .depthRows,.recent .row{overflow-x:auto}
+.book .level,.recent .row{min-width:max-content}
+.publicMarket{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin:12px auto;max-width:900px}
+.publicMarket .book{min-height:520px}
+.ticket .best:disabled,.level:disabled{cursor:default}
+
+.chartPlot{display:flex;position:relative;flex:1;min-height:0}
+.chartPlot>span{position:absolute;inset:0;display:grid;place-items:center;color:var(--quiet);pointer-events:none}
+.legend button{color:var(--accent)}
+.publicMarket .chart{grid-area:auto;grid-column:1/-1;height:440px}
+.publicMarket .book,.publicMarket .recent{grid-area:auto}
+.publicMarket .chart.expanded{height:auto}
+
+.walletDialog{width:min(500px,95vw);max-height:90dvh;overflow:auto}
+.walletDialog .balances{border:0}
+.walletDialog .balances .bar{height:32px;padding:0;border:none;margin:0}
+.balances .row,.ledgerList .row{grid-template-columns:0.8fr 1.25fr 1.25fr;overflow-wrap:anywhere}
+.balances .row:not(.labels){height:auto;min-height:42px}
+.walletTabs{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:10px;padding:0}
+.walletTabs button{padding:0 5px}
+.walletDialog .balances .row>span:nth-child(2){text-align:right}
+.walletDialog .fundForm .field{min-width:0}
+.walletDialog .fundForm button{overflow-wrap:anywhere}
+.walletDialog .fundForm [role=status]{overflow-wrap:anywhere}
+.fundForm{padding:0}
+.fundForm .field input{text-align:right}
+.fundForm select{margin-left:auto;background:var(--field);padding:6px}
+.fundForm button.primary{min-height:44px}
+.fundForm button:disabled,.walletTabs button:disabled,.allocation button:disabled{opacity:.5;cursor:default}
+.ledgerList .row{grid-template-columns:1.5fr 1fr 1fr;padding:11px 0;gap:10px;border-bottom:1px solid var(--line)}
+.ledgerList .row:first-child{height:auto}
+.ledgerList .row>div{text-align:left;text-transform:capitalize}
+.ledgerList time{display:block;color:var(--quiet);font-size:10px;margin-top:3px}
+.ledgerList button{margin:15px auto 0}
+@media(max-width:760px){
+  .account .wallet{display:flex;padding:7px}
+  .wallet span,.demo svg{display:none}
+  .account{gap:7px}
+  .walletDialog .row{padding-inline:0}
+}
+@media(max-width:390px){.account .demo{display:none}}
+
+.activity .tablewrap{max-height:350px}
+.activity .tablewrap small{white-space:nowrap}
+.orderNotice{font-size:12px;color:var(--text);padding:5px 14px}
+.activity .badge,.orderNotice{text-transform:capitalize}
+.ticket form [role=status]{color:var(--accent)}
+.ticket dialog small,.activity dialog small{overflow-wrap:anywhere}
+.ticket button:disabled,.activity button:disabled{opacity:.65}
+
+.accountAlerts{position:relative;padding:5px;color:var(--text)}
+.accountAlerts i{position:absolute;top:2px;right:3px;background:var(--accent);width:7px;height:7px;border-radius:50%}
+.accountToast:not(:empty){position:fixed;z-index:50;right:16px;top:70px;max-width:calc(100vw - 32px);padding:14px 18px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;box-shadow:0 6px 24px #0006;pointer-events:none;font-size:13px}
+.accountInbox{width:min(400px,94vw);max-height:70dvh;overflow:auto}
+.accountInbox p{display:flex;justify-content:space-between;gap:12px;font-size:13px;border-top:1px solid var(--line);padding:12px 0}
+.accountInbox time,.accountInbox small{color:var(--quiet);white-space:nowrap}
+@media(max-width:480px){.top .account{gap:6px}.top{gap:6px}}
+
+.signupButton{white-space:nowrap;min-height:36px}
+.welcomeGuide{display:grid;gap:10px;margin-bottom:18px}
+.welcomeGuide h3{font-size:16px;font-weight:620}
+.welcomeGuide p,.welcomeGuide small,.skipFunding{color:var(--quiet);line-height:1.55}
+.welcomeGuide [role=status]{color:var(--green)}
+.skipFunding{margin:16px auto 0;font-size:13px}
+@media(min-width:761px) and (max-width:940px){.top{gap:16px}.top nav{gap:14px}.top .account{gap:10px}}
+@media(min-width:761px) and (max-width:840px){.top .account .demo{display:none}}
+@media(max-width:480px){.signupButton{padding:7px 10px;font-size:12px}.account:has(.signupButton) .demo{display:none}}

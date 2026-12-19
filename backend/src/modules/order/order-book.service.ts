@@ -1,4 +1,5 @@
-import { Prisma } from "../../generated/prisma/client.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+import { FinancialDecimal } from "../matching-engine/financial-decimal.js";
 
 import {
     findActiveOrdersForOrderBook
@@ -29,7 +30,7 @@ export const getOrderBook = async (
     for(const order of orders) {
         if(!order.price) continue;
 
-        const remainingQuantity = order.quantity.minus(
+        const remainingQuantity = new FinancialDecimal(order.quantity).minus(
             order.filledQuantity
         );
 
@@ -41,7 +42,7 @@ export const getOrderBook = async (
 
         const targetMap = order.side === "BUY" ? bids : asks;
 
-        const existingQuantity = targetMap.get(price) ?? new Prisma.Decimal(0);
+        const existingQuantity = targetMap.get(price) ?? new FinancialDecimal(0);
 
         targetMap.set(
             price,
@@ -61,8 +62,8 @@ export const getOrderBook = async (
                 )
                }))
                .sort((a, b) => {
-                const priceA = new Prisma.Decimal(a.price);
-                const priceB = new Prisma.Decimal(b.price);
+                const priceA = new FinancialDecimal(a.price);
+                const priceB = new FinancialDecimal(b.price);
 
                 return descending 
                        ? priceB.comparedTo(priceA)

@@ -1,94 +1,116 @@
 import { useEffect, useRef, useState } from "react";
 import { CandlestickChart, ChartLine, Maximize, Minimize, SlidersHorizontal } from "lucide-react";
 import { createChart, CandlestickSeries, LineSeries, HistogramSeries, ColorType, CrosshairMode, type UTCTimestamp } from "lightweight-charts";
-import { type Market, number } from "./demo-data";
+import { formatAmount, type PairInfo } from "@/services/markets.api";
+import type { MarketState } from "@/services/market-stream";
+import { periods, watchCandles, type Candle, type Period } from "@/services/candles";
 
-const periods = { "1m": 60, "5m": 300, "15m": 900, "1H": 3600, "4H": 14400, "1D": 86400 };
-type Period = keyof typeof periods;
-
-// Seeded preview candles keep the terminal stable across re-renders.
-function sample(m: Market, period: Period) {
-  let seed = periods[period] + m.slug.charCodeAt(0);
-  function random() {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  }
-  const path = [0, 3, 2, 6, 8, 5, 8, 13, 11, 15, 12, 9, 11, 7, 4, 6, 5, 10, 13, 12, 17, 20, 18, 21, 16, 15, 17, 14, 16, 19];
-  const scale = m.price * 0.00155 * (period === "1D" ? 3 : period === "1H" ? 1 : 0.72);
-  const step = periods[period];
-  const end = Math.floor(Date.UTC(2026, 11, 15, 14) / 1000 / step) * step;
-  let previous = m.price - 19 * scale;
-  return Array.from({ length: 146 }, (_, i) => {
-    const j = Math.floor(i / 5);
-    const level = path[j] + ((path[j + 1] ?? path[j]) - path[j]) * (i % 5) / 5;
-    const open = previous;
-    const close = i === 145 ? m.price : m.price + (level - 19 + (random() - 0.5) * 2.6) * scale;
-    previous = close;
-    return {
-      time: (end - (145 - i) * step) as UTCTimestamp, open, close,
-      high: Math.max(open, close) + scale * random() * 1.5,
-      low: Math.min(open, close) - scale * random() * 1.5,
-      volume: 6 + 20 * random() + Math.abs(close - open) / scale * 10,
-    };
-  });
-}
-
-export function PriceChart({ market }: { market: Market }) {
+export function PriceChart({ market, stream }: { market: PairInfo; stream?: MarketState }) {
   const host = useRef<HTMLDivElement>(null);
   const [period, setPeriod] = useState<Period>("1H");
   const [line, setLine] = useState(false);
+  const [showVolume, setShowVolume] = useState(true);
   const [averages, setAverages] = useState(true);
   const [expanded, setExpanded] = useState(false);
-  const [hover, setHover] = useState<ReturnType<typeof sample>[number]>();
-  const latest = hover ?? sample(market, period).at(-1)!;
+  const [hover, setHover] = useState<UTCTimestamp>();
+  const [bars, setBars] = useState<Candle[]>();
+  const [failed, setFailed] = useState(false);
+  const source = useRef<ReturnType<typeof watchCandles> | null>(null);
+  const render = useRef<(rows: Candle[]) => void>(() => {});
+  const latest = bars?.find(bar => bar.time === hover) ?? bars?.at(-1);
+  const precision = market.priceDecimals;
+  const symbol = market.symbol;
+
+  useEffect(() => {
+    const watcher = watchCandles(symbol, period, rows => {
+      setFailed(!rows);
+      if (rows) setBars(rows);
+    });
+    source.current = watcher;
+    return () => watcher.close();
+  }, [symbol, period]);
+
+  // Both socket fills and REST recovery replace the trades array.
+  useEffect(() => {
+    source.current?.refresh();
+  }, [symbol, period, stream?.trades, stream?.status]);
 
   useEffect(() => {
     const chart = createChart(host.current!, {
       autoSize: true,
       layout: { background: { type: ColorType.Solid, color: "#11141b" }, textColor: "#929bac", fontSize: 11, fontFamily: "Inter Variable, sans-serif" },
       grid: { horzLines: { color: "#20242e" }, vertLines: { color: "#1c2029" } },
-      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.24 } },
+      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: showVolume ? 0.24 : 0.07 } },
       timeScale: { borderColor: "#292e39", timeVisible: period !== "1D", secondsVisible: false, rightOffset: 3 },
       crosshair: { mode: CrosshairMode.Normal },
     });
-    const data = sample(market, period);
-    const precision = market.priceDecimals;
     const priceFormat = { type: "price" as const, precision, minMove: 10 ** -precision };
     const up = "#29d6a1", down = "#ff627c";
-    if (line) {
-      chart.addSeries(LineSeries, { color: "#ac98ff", lineWidth: 2, priceFormat }).setData(data.map(d => ({ time: d.time, value: d.close })));
-    } else {
-      chart.addSeries(CandlestickSeries, { upColor: up, downColor: down, wickUpColor: up, wickDownColor: down, borderVisible: false, priceFormat }).setData(data);
-    }
-    const volume = chart.addSeries(HistogramSeries, { priceScaleId: "volume", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
+    const candles = line ? null : chart.addSeries(CandlestickSeries, {
+      upColor: up, downColor: down, wickUpColor: up, wickDownColor: down, borderVisible: false, priceFormat,
+    });
+    const prices = line ? chart.addSeries(LineSeries, { color: "#ac98ff", lineWidth: 2, priceFormat }) : null;
+    const volume = chart.addSeries(HistogramSeries, {
+      visible: showVolume, priceScaleId: "volume", priceFormat: { type: "volume" },
+      lastValueVisible: false, priceLineVisible: false,
+    });
     volume.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-    volume.setData(data.map(d => ({ time: d.time, value: d.volume, color: d.close >= d.open ? "#1c705f" : "#89394e" })));
-    if (averages) {
-      for (const length of [7, 25]) {
-        const ma = chart.addSeries(LineSeries, { color: length === 7 ? "#f5b95d" : "#a68afa", lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
-        ma.setData(data.slice(length - 1).map((d, i) => ({ time: d.time, value: data.slice(i, i + length).reduce((sum, p) => sum + p.close, 0) / length })));
+    const overlays = (averages ? [7, 25] : []).map(length => ({
+      length, series: chart.addSeries(LineSeries, {
+        color: length === 7 ? "#f5b95d" : "#a68afa", lineWidth: 1, priceFormat,
+        lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false,
+      }),
+    }));
+    let initial = true;
+    render.current = rows => {
+      const data = rows.map(bar => ({
+        time: bar.time, open: Number(bar.open), high: Number(bar.high),
+        low: Number(bar.low), close: Number(bar.close), volume: Number(bar.volume),
+      }));
+      candles?.setData(data);
+      prices?.setData(data.map(d => ({ time: d.time, value: d.close })));
+      volume.setData(data.map(d => ({ time: d.time, value: d.volume, color: d.close >= d.open ? "#1c705f" : "#89394e" })));
+      for (const { length, series } of overlays) {
+        series.setData(data.slice(length - 1).map((d, i) => ({
+          time: d.time, value: data.slice(i, i + length).reduce((sum, p) => sum + p.close, 0) / length,
+        })));
       }
-    }
-    chart.timeScale().setVisibleLogicalRange({ from: host.current!.clientWidth < 500 ? 87 : 33, to: 149 });
-    chart.subscribeCrosshairMove(({ time }) => setHover(data.find(d => d.time === time)));
+      if (initial && data.length) {
+        const count = Math.min(data.length, (host.current?.clientWidth ?? 0) < 500 ? 55 : 110);
+        chart.timeScale().setVisibleLogicalRange({ from: data.length - Math.max(12, count), to: data.length + 2 });
+        initial = false;
+      }
+    };
+    chart.subscribeCrosshairMove(({ time }) => setHover(typeof time === "number" ? time : undefined));
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setExpanded(false); };
     window.addEventListener("keydown", escape);
     return () => { chart.remove(); window.removeEventListener("keydown", escape); };
-  }, [period, market, line, averages]);
+  }, [period, precision, line, averages, showVolume]);
 
-  return <section className={"panel chart " + (expanded ? "expanded" : "")} aria-label="Sample price chart">
+  useEffect(() => {
+    render.current(bars ?? []);
+  }, [bars, period, precision, line, averages, showVolume]);
+
+  return <section className={"panel chart " + (expanded ? "expanded" : "")} aria-label={symbol + " price chart"}>
     <div className="bar chartbar">
-      <div className="periods">{(Object.keys(periods) as Period[]).map(p =>
-        <button key={p} aria-pressed={period === p} onClick={() => { setPeriod(p); setHover(undefined); }}>{p}</button>)}</div>
+      <div className="periods">{periods.map(p =>
+        <button key={p} aria-pressed={period === p} onClick={() => { if (period !== p) { setBars(undefined); setFailed(false); setPeriod(p); setHover(undefined); } }}>{p}</button>)}</div>
       <div className="tools">
         <button title={line ? "Show candles" : "Show line chart"} onClick={() => setLine(!line)}>{line ? <ChartLine/> : <CandlestickChart/>}</button>
         <button aria-pressed={averages} title="Toggle moving averages" onClick={() => setAverages(!averages)}><SlidersHorizontal/></button>
         <button title={expanded ? "Exit expanded chart" : "Expand chart"} onClick={() => setExpanded(!expanded)}>{expanded ? <Minimize/> : <Maximize/>}</button>
       </div>
     </div>
-    <div className="legend">{(["open","high","low","close"] as const).map(key =>
-      <span key={key}>{key[0].toUpperCase()} <b className={latest.close >= latest.open ? "green" : "red"}>{number(latest[key], market.priceDecimals)}</b></span>)}</div>
-    <div className="chartbody" ref={host}/>
-    <div className="indicators"><span>Vol {number(latest.volume)}</span>{averages && <><span>MA 7</span><span>MA 25</span></>}<a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">TradingView Lightweight Charts™</a></div>
+    <div className="legend">
+      {latest && (["open","high","low","close"] as const).map(key =>
+        <span key={key}>{key[0].toUpperCase()} <b className={Number(latest.close) >= Number(latest.open) ? "green" : "red"}>{formatAmount(latest[key], precision)}</b></span>)}
+      {latest && <time>{new Date(latest.time * 1000).toISOString().slice(0,16).replace("T"," ")} UTC</time>}
+      {failed && <button onClick={() => source.current?.refresh()}>Chart {latest ? "delayed" : "unavailable"} · Retry</button>}
+    </div>
+    <div className="chartPlot">
+      <div className="chartbody" ref={host} aria-label="Chart canvas"/>
+      {!latest && !failed && <span role="status">{bars ? "No executions for " + symbol : "Loading candles…"}</span>}
+    </div>
+    <div className="indicators"><button aria-pressed={showVolume} title="Toggle volume" onClick={() => setShowVolume(!showVolume)}>Vol {showVolume ? formatAmount(latest?.volume) : "off"}</button>{averages && <><span>{bars && bars.length >= 7 && "MA 7"}</span><span>{bars && bars.length >= 25 && "MA 25"}</span></>}<a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">TradingView Lightweight Charts™</a></div>
   </section>;
 }

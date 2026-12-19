@@ -1,3 +1,5 @@
+import { browserOrigin, budget } from "../runtime.js";
+import { attachAccounts } from "./account.js";
 import { Server } from "socket.io";
 import type {Server as HttpServer } from 'node:http'
 import { getActiveTradingPairBySymbol } from "../modules/trading-pair/trading-pair-service.js";
@@ -7,19 +9,29 @@ import { getMarketTicker } from "../modules/trade/trade.service.js";
 let io: Server;
 
 export const initializeSocket = (httpServer: HttpServer) => {
+    const origin = browserOrigin(process.env);
+    const connections = budget(120);
     io = new Server(httpServer, {
+        maxHttpBufferSize: 16384,
+        allowRequest(req, done) {
+            const allowed = !req.headers.origin || !origin || req.headers.origin === origin;
+            done(null, allowed && !connections(req.socket.remoteAddress ?? "unknown"));
+        },
         cors: {
-            origin: process.env.FRONTEND_URL,
+            origin,
             credentials: true
         },
     });
 
+    attachAccounts(io);
     io.on('connection', (socket) => {
-        console.log(`Socket connected: ${socket.id}`);
 
-        socket.on('market:subscribe', async (symbol: string, callback) => {
-            console.log("market:subscribe event received");
-            console.log("Received symbol:", symbol);
+        const subscriptions = budget(60);
+        socket.on('market:subscribe', async (symbol: string, ack) => {
+            const callback = typeof ack === "function" ? ack : undefined;
+            if (subscriptions("market")) {
+                return callback?.({ success: false, message: "Too many market requests" });
+            }
 
             try {
                 if (typeof symbol !== 'string' || !symbol.trim()) {
@@ -31,11 +43,7 @@ export const initializeSocket = (httpServer: HttpServer) => {
 
                 const normalizedSymbol = symbol.trim().toUpperCase();
 
-                console.log("Normalized symbol:", normalizedSymbol);
-
                 const tradingPair = await getActiveTradingPairBySymbol(normalizedSymbol);
-
-                console.log("Trading pair found:", !!tradingPair);
 
                 if(!tradingPair) {
                     return callback?.({
@@ -45,14 +53,12 @@ export const initializeSocket = (httpServer: HttpServer) => {
                 }
 
                 const room = `market:${tradingPair.symbol}`;
-                
+
                 await socket.join(room);
 
                 const orderBook = await getOrderBook(tradingPair.symbol);
 
                 socket.emit("market:orderbook", orderBook);
-                console.log(`Initial order book snapshot sent to ${socket.id}`
-                );
 
                 //Send initial ticker snapshot
                 const ticker = await getMarketTicker(tradingPair.symbol);
@@ -61,16 +67,6 @@ export const initializeSocket = (httpServer: HttpServer) => {
                     symbol: tradingPair.symbol,
                     ticker,
                 });
-                
-                console.log(`Initial ticker snapshot sent to ${socket.id}`)
-                console.log(
-                    "Room members after subscription:",
-                    io.sockets.adapter.rooms.get(room)?.size ?? 0
-                );
-
-                console.log("Socket joined room:", room);
-                console.log("Socket rooms:", [...socket.rooms]);
-
 
                 callback?.({
                     success: true,
@@ -80,8 +76,6 @@ export const initializeSocket = (httpServer: HttpServer) => {
                         room,
                     }
                 });
-
-                console.log(`${socket.id} subscribed to ${room}`);
 
             } catch (error) {
                 console.error("Market subscription error:", error);
@@ -93,48 +87,47 @@ export const initializeSocket = (httpServer: HttpServer) => {
             }
         });
 
-        socket.on('market:unsubscribe', async (symbol: string, callback) => {
-                    try {
-                        if(typeof symbol !== 'string' || !symbol.trim()) {
-                            return callback?.({
-                                success: false,
-                                message: "Trading pair symbol is required",
-                            });
-                        }
-
-                        const normalizedSymbol = symbol.trim().toUpperCase();
-                        const room = `market:${normalizedSymbol}`
-
-                        await socket.leave(room)
-                        
-                        callback?.({
-                            success: true,
-                            message: `Unsubscribed from ${normalizedSymbol}`,
-                        });
-
-                        console.log(`${socket.id} unsubscribed from ${room}`);
-                    } catch (error) {
-                        console.error("Market unsubscription error:", error);
-
-                        callback?.({
-                            success: false,
-                            message: "Unable to unsubscribe from market",
-                        })
-                    }
-                });
-
-                socket.on('disconnect', () => {
-                    console.log(`Socket disconnected: ${socket.id}`);
-                });
-
-            });
-            return io;
-        };
-
-        export const getIO = () => {
-            if(!io) {
-                throw new Error('Socket.IO has not been initialized')
+        socket.on('market:unsubscribe', async (symbol: string, ack) => {
+            const callback = typeof ack === "function" ? ack : undefined;
+            if (subscriptions("market")) {
+                return callback?.({ success: false, message: "Too many market requests" });
             }
+            try {
+                if(typeof symbol !== 'string' || !symbol.trim()) {
+                    return callback?.({
+                        success: false,
+                        message: "Trading pair symbol is required",
+                    });
+                }
 
-            return io
-        }
+                const normalizedSymbol = symbol.trim().toUpperCase();
+                const room = `market:${normalizedSymbol}`
+
+                await socket.leave(room)
+
+                callback?.({
+                    success: true,
+                    message: `Unsubscribed from ${normalizedSymbol}`,
+                });
+
+            } catch (error) {
+                console.error("Market unsubscription error:", error);
+
+                callback?.({
+                    success: false,
+                    message: "Unable to unsubscribe from market",
+                })
+            }
+        });
+
+    });
+    return io;
+};
+
+export const getIO = () => {
+    if(!io) {
+        throw new Error('Socket.IO has not been initialized')
+    }
+
+    return io
+}

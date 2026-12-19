@@ -27,7 +27,7 @@ export const getOrderBookController = async (
             });
         }
 
-        console.log("Received symbol:", symbol);
+
 
         const orderBook = await getOrderBook(symbol, depth);
 

@@ -1,3 +1,5 @@
+import { browserOrigin, rateLimit } from "./runtime.js";
+import { prisma } from "./db/prisma.js";
 import express from 'express';
 import cors from "cors";
 import authRoutes from './modules/auth/auth.routes.js';
@@ -13,11 +15,24 @@ import feeWalletRoutes from "./modules/fee/fee-wallet.route.js";
 const app = express();
 
 app.use(cors({
-    origin: process.env.CLIENT_URL,
+    origin: browserOrigin(process.env),
     credentials: true,
 }));
 
-app.use(express.json());
+app.disable("x-powered-by");
+app.get("/healthz", (_req, res) => res.json({ ok: true }));
+app.get("/readyz", async (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    try {
+        await prisma.$queryRaw`SELECT "executionSequence" FROM "Trade" LIMIT 1`;
+        res.json({ ok: true });
+    } catch {
+        res.status(503).json({ ok: false });
+    }
+});
+
+app.use("/api", rateLimit(1200, "address"));
+app.use(express.json({ limit: "16kb" }));
 
 app.use(cookieParser());
 
@@ -30,4 +45,11 @@ app.use("/api/ledger", ledgerRoutes);
 app.use("/api/trading-pairs", tradingPairRouter);
 app.use("/api/orders", orderRouter);
 app.use("/api/trades", tradeRouter);
+const handleError: express.ErrorRequestHandler = (error, _req, res, next) => {
+    if (res.headersSent) return next(error);
+    const status = error.status === 413 ? 413 : error.status === 400 ? 400 : 500;
+    if (status === 500) console.error("Unhandled request error");
+    res.status(status).json({ success: false, message: status === 500 ? "Internal server error" : "Invalid request body" });
+};
+app.use(handleError);
 export default app; 

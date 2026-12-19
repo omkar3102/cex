@@ -1,0 +1,16 @@
+*
+!Dockerfile
+!package.json
+!package-lock.json
+!tsconfig.json
+!prisma.config.ts
+!simulate.mjs
+!prisma/
+!prisma/schema.prisma
+!prisma/migrations/**
+!prisma/seed.ts
+!src/
+!src/**
+**/.env*
+**/*.pem
+**/*.key

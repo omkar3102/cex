@@ -123,3 +123,37 @@ export const findTickerDataByTradingPair = async (
         statistics,
     }
 }
+type Candle = {
+    time: number;
+    open: string;
+    high: string;
+    low: string;
+    close: string;
+    volume: string;
+};
+
+export function findCandles(pairId: string, seconds: number, limit: number) {
+    // createdAt is UTC timestamp(3). Sequence decides execution order within each bucket.
+    return prisma.$queryRaw<Candle[]>`
+        WITH buckets AS (
+            SELECT date_bin(${seconds}::int * interval '1 second', "createdAt",
+                            timestamp '1970-01-01') AS bucket,
+                   min("executionSequence") AS first_seq, max("executionSequence") AS last_seq,
+                   max(price) AS high, min(price) AS low, sum(quantity) AS volume
+            FROM "Trade"
+            WHERE "tradingPairId" = ${pairId}
+            GROUP BY 1
+            ORDER BY 1 DESC
+            LIMIT ${limit}
+        )
+        SELECT extract(epoch FROM b.bucket)::float8 AS time,
+               trim_scale(first_fill.price)::text AS open,
+               trim_scale(b.high)::text AS high, trim_scale(b.low)::text AS low,
+               trim_scale(last_fill.price)::text AS close,
+               trim_scale(b.volume)::text AS volume
+        FROM buckets b
+        JOIN "Trade" first_fill ON first_fill."executionSequence" = b.first_seq
+        JOIN "Trade" last_fill ON last_fill."executionSequence" = b.last_seq
+        ORDER BY b.bucket
+    `;
+}

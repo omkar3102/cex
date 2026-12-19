@@ -234,11 +234,57 @@ test('rollback and financial correctness on isolated PostgreSQL', async t => {
         })
     }
 
+    await t.test('LIMIT rejects amounts below one quote unit without writes or broadcasts', async () => {
+        const buyer = await trader('minimum-buyer', 'USDT', '1')
+        const seller = await trader('minimum-seller', 'BTC', '1')
+        const before = await financialState()
+        broadcasts.mock.resetCalls()
+        for (const [id, side] of [[buyer.id, 'BUY'], [seller.id, 'SELL']] as const) {
+            await assert.rejects(limit(id, side, '99.99', '0.00000001', 'minimum-' + side),
+                { statusCode: 400, message: /0\.000001 USDT/ })
+        }
+        assert.deepEqual(await financialState(), before)
+        assert.equal(broadcasts.mock.callCount(), 0)
+        await limit(seller.id, 'SELL', '100', '0.00000001', 'minimum-SELL')
+        const result = await limit(buyer.id, 'BUY', '100', '0.00000001', 'minimum-BUY')
+        assert.equal(result.order.status, 'FILLED')
+        assert.equal(result.trades[0]?.quoteQuantity, '0.000001')
+        await balances(buyer.id, 'USDT', '0.999999', '0')
+        await balances(seller.id, 'USDT', '0.000001', '0')
+    })
+
+    await t.test('LIMIT minimum follows the quote asset precision', async () => {
+        const seller = await trader('minimum-eth', 'BTC', '1')
+        const ask = await limit(seller.id, 'SELL', '0.000001', '0.00000001', 'eth-small', 'BTC/ETH')
+        assert.equal(ask.order.status, 'OPEN')
+        await cancelOrder(seller.id, ask.order.id, 'eth-small-cancel')
+        await balances(seller.id, 'BTC', '1', '0')
+    })
+
+    await t.test('book retains eight places through partial fills and level aggregation', async () => {
+        const { getOrderBook } = await import('../src/modules/order/order-book.service.js')
+        const seller = await trader('depth-seller', 'BTC', '10000000000001')
+        const buyer = await trader('depth-buyer', 'USDT', '1')
+        const first = await limit(seller.id, 'SELL', '100', '10000000000000.00000002', 'depth-first')
+        await limit(buyer.id, 'BUY', '100', '0.00000001', 'depth-buy')
+        assert.equal((await getOrderBook(market)).asks[0]?.quantity, '10000000000000.00000001')
+        const second = await limit(seller.id, 'SELL', '100', '0.00000001', 'depth-second')
+        assert.equal((await getOrderBook(market)).asks[0]?.quantity, '10000000000000.00000002')
+        await cancelOrder(seller.id, first.order.id, 'depth-cancel-first')
+        await cancelOrder(seller.id, second.order.id, 'depth-cancel-second')
+        await balances(seller.id, 'BTC', '10000000000000.99999999', '0')
+    })
+
     await t.test('LIMIT matching skips zero-quote dust and continues to executable liquidity', async () => {
         const dustSeller = await trader('dust-seller', 'BTC', '0.00000001')
         const seller = await trader('dust-next-seller', 'BTC', '0.000001')
         const buyer = await trader('dust-buyer', 'USDT', '1')
-        const dust = await limit(dustSeller.id, 'SELL', '1', '0.00000001', 'dust-ask')
+        // Simulate a pre-validation ask. Its base reservation is independent of price.
+        const dust = await limit(dustSeller.id, 'SELL', '100', '0.00000001', 'dust-ask')
+        await db.order.update({ where: { id: dust.order.id }, data: { price: '1' } })
+        const replay = await limit(dustSeller.id, 'SELL', '1', '0.00000001', 'dust-ask')
+        assert.equal(replay.alreadyProcessed, true)
+        assert.equal(replay.order.id, dust.order.id)
         const ask = await limit(seller.id, 'SELL', '100', '0.000001', 'dust-next-ask')
         const result = await limit(buyer.id, 'BUY', '100', '0.000001', 'dust-bid')
         assert.equal(result.order.status, 'FILLED')

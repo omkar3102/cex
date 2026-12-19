@@ -65,11 +65,13 @@ export const findUserOrders = async (
     userId: string,
     limit: number,
     cursor?: string,
+    openOnly = false,
 ) => {
     return await prisma.order.findMany({
         omit: { admissionSequence: true },
         where: {
             userId,
+            ...(openOnly && { status: { in: ["OPEN", "PARTIALLY_FILLED"] } }),
         },
         take: limit + 1,
         ...(cursor && {

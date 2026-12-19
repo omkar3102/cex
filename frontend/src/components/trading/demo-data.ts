@@ -6,26 +6,9 @@ export const markets = [
 
 export type Market = (typeof markets)[number];
 
-export const demoBalances = { BTC: { available: "0.42", locked: "0.025" }, ETH: { available: "4.2", locked: "0" }, USDT: { available: "12450", locked: "3250" } };
 
 export function number(value: number, digits = 2) {
   return value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
-}
-
-export function book(market: Market, side: "ask" | "bid") {
-  const tick = market.quote === "ETH" ? 0.0012 : market.base === "BTC" ? 4.8 : 0.24;
-  return [0.208, 0.094, 0.376, 0.163, 0.534, 0.268, 0.41, 0.724].map((quantity, i) => ({
-    price: market.price + (side === "ask" ? 1 : -1) * tick * (i + 1),
-    quantity: quantity * (side === "bid" ? 1.25 : 1),
-  }));
-}
-
-export function recentTrades(market: Market) {
-  return [0.0284, 0.122, 0.0048, 0.072, 0.0146, 0.0962, 0.0314].map((quantity, i) => ({
-    price: market.price * (1 + [0,-2,1,-3,-1,-5,-4][i] * 0.000037),
-    quantity,
-    time: i < 5 ? "14:32:" + (57 - i * 11) : "14:31:" + (59 - (i - 5) * 8),
-  }));
 }
 
 export function units(text: string, places: number): bigint | null {

@@ -7,7 +7,7 @@ services:
 
     environment:
       POSTGRES_USER: cex_user
-      POSTGRES_PASSWORD: cex_dev_password
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in backend/.env}"
       POSTGRES_DB: cex_db
 
     ports:

@@ -10,3 +10,13 @@ dist/
 
 # TypeScript build info
 *.tsbuildinfo
+
+.env.*
+!.env.example
+*.dump
+*.backup
+*.log
+# No npm workspace at repository root
+/package-lock.json
+
+/backend/.simulation.json*

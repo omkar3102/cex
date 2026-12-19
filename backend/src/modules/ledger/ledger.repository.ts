@@ -562,9 +562,7 @@ export const getLedgerHistory = async (
                 id: cursor
             },
         }),
-        orderBy: {
-            createdAt: "desc",
-        },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         include: {
             wallet: {
                 include: {

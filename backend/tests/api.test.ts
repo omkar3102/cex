@@ -35,6 +35,29 @@ test('HTTP and Socket.IO on isolated PostgreSQL', async t => {
     const address = http.address()
     assert.ok(address && typeof address === 'object')
     const base = 'http://127.0.0.1:' + address.port
+    await t.test('liveness, schema readiness and auth throttling', async () => {
+        for (const path of ['/healthz', '/readyz']) {
+            const response = await fetch(base + path)
+            assert.equal(response.status, 200)
+            assert.deepEqual(await response.json(), { ok: true })
+        }
+        for (let index = 0; index <= 10; index++) {
+            const response = await fetch(base + '/api/auth/login', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: 'rate@example.invalid', password: '' }),
+            })
+            if (index < 10) assert.notEqual(response.status, 429)
+            else {
+                assert.equal(response.status, 429)
+                assert.ok(Number(response.headers.get('retry-after')) > 0)
+            }
+        }
+        const denied = await fetch(base + '/socket.io/?EIO=4&transport=polling', {
+            headers: { Origin: 'https://wrong.example.invalid' },
+        })
+        assert.equal(denied.status, 403)
+    })
+
     const { default: jwt } = await import('jsonwebtoken')
     const { hashRefreshToken } = await import('../src/modules/auth/token.service.js')
     const password = randomBytes(18).toString('hex')

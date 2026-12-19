@@ -1,4 +1,4 @@
-import { findTradesByTradingPair, findTradeByUser, findTickerDataByTradingPair } from "./trade.repository.js";
+import { findCandles, findTradesByTradingPair, findTradeByUser, findTickerDataByTradingPair } from "./trade.repository.js";
 
 import {
     getActiveTradingPairBySymbol
@@ -134,3 +134,17 @@ export const getMarketTicker = async (
         quoteVolume: statistics?._sum.quoteQuantity?.toString() ?? "0",
     };
 };
+const candleSeconds = new Map([
+    ["1m", 60], ["5m", 300], ["15m", 900], ["1H", 3600], ["4H", 14400], ["1D", 86400],
+]);
+
+export async function getCandles(symbol: string, interval: unknown, limit: unknown) {
+    const seconds = typeof interval === "string" && candleSeconds.get(interval);
+    if (!seconds || typeof limit !== "string" || !/^[1-9]\d{0,2}$/.test(limit) || Number(limit) > 500) {
+        return { status: 400, message: "Use interval 1m, 5m, 15m, 1H, 4H or 1D and limit 1 to 500" };
+    }
+    const pair = await getActiveTradingPairBySymbol(symbol);
+    if (!pair) return { status: 404, message: "Trading pair not found" };
+    const candles = await findCandles(pair.id, seconds, Number(limit));
+    return { status: 200, data: { symbol: pair.symbol, interval, candles } };
+}

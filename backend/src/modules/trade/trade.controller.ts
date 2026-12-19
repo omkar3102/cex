@@ -1,7 +1,7 @@
 import type {Request, Response} from "express";
 
 import {
-    getMarketTicker,
+    getCandles, getMarketTicker,
     getTradeHistory, getUserTradeHistory
 } from "./trade.service.js";
 import type { AuthenticatedRequest } from "../../middleware/auth.middleware.js";
@@ -146,3 +146,20 @@ export const getMarketTickerDataController = async (
         });
     }
 };
+
+export async function getCandlesController(req: Request, res: Response) {
+    const { symbol } = req.params;
+    if (typeof symbol !== "string" || !symbol.trim()) {
+        return res.status(400).json({ success: false, message: "Trading pair symbol is required" });
+    }
+    try {
+        const { interval = "1H", limit = "200" } = req.query;
+        const result = await getCandles(symbol, interval, limit);
+        res.set("Cache-Control", "no-store");
+        if (!result.data) return res.status(result.status).json({ success: false, message: result.message });
+        return res.json({ success: true, data: result.data });
+    } catch (error) {
+        console.error("Candle query failed", error);
+        return res.status(500).json({ success: false, message: "Unable to load candles" });
+    }
+}

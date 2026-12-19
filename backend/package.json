@@ -3,11 +3,14 @@
   "version": "1.0.0",
   "type": "module",
   "description": "",
-  "main": "index.js",
+  "main": "dist/server.js",
   "scripts": {
+    "simulate": "node simulate.mjs",
+    "reconcile": "tsx src/reconcile.ts",
     "test": "node --import tsx --test tests/*.test.ts",
     "db:seed": "tsx prisma/seed.ts",
-    "postinstall": "prisma skills sync || exit 0",
+    "postinstall": "prisma generate --config prisma.config.ts",
+    "db:deploy": "prisma migrate deploy --config prisma.config.ts",
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js"

@@ -103,7 +103,8 @@ export const getOrderHistory = async (
         const result = await getUserOrderHistory(
             req.userId!,
             req.query.limit,
-            req.query.cursor
+            req.query.cursor,
+            req.query.open === "true"
         );
 
         return res.status(200).json({

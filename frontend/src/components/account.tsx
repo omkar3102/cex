@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type RefObject, type FormEvent } from "react";
 import { CircleUserRound, LogOut, X } from "lucide-react";
-import { AccountError, login, logout, register, restoreSession } from "@/services/auth.api";
+import { AccountError, login, logout, registerAndLogin, restoreSession, SignInAfterRegistrationError } from "@/services/auth.api";
 
 const unavailable = "Account service unavailable. Check the backend and try again.";
 
-export function Account() {
-  const dialog = useRef<HTMLDialogElement>(null);
+export function Account({ dialog, onSession, onRegistered }: {
+  onRegistered: (id: string) => void;
+  dialog: RefObject<HTMLDialogElement | null>; onSession: (user: string | null) => void;
+}) {
   const channel = useRef<BroadcastChannel | null>(null);
   const revision = useRef(0);
   const submitting = useRef(false);
@@ -17,7 +19,7 @@ export function Account() {
   const [checking, setChecking] = useState(true);
   const [offline, setOffline] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const createdEmail = useRef("");
 
   useEffect(() => {
     let active = true;
@@ -40,19 +42,22 @@ export function Account() {
     }
     sync();
     window.addEventListener("focus", sync);
+    window.addEventListener("velocityx-session", sync);
     const timer = user ? window.setInterval(sync, 14 * 60 * 1000) : undefined;
     return () => {
       active = false;
       window.removeEventListener("focus", sync);
+      window.removeEventListener("velocityx-session", sync);
       window.clearInterval(timer);
       channel.current?.close();
     };
   }, [user]);
 
+  useEffect(() => { onSession(user); }, [user, onSession]);
+
   function changeMode(create: boolean) {
     setSignup(create);
     setError("");
-    setNotice("");
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -64,26 +69,25 @@ export function Account() {
     revision.current++;
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       if (user) {
         await logout();
         setUser(null);
       } else {
         const credentials = { email: String(data.get("email")), password: String(data.get("password")) };
-        if (signup) {
-          await register(credentials);
-          setOffline(false);
-          setSignup(false);
-          setNotice("Account created. Sign in with your new password.");
-          return;
-        }
-        setUser(await login(credentials));
+        const id = await (signup ? registerAndLogin(credentials) : login(credentials));
+        setUser(id);
+        if (signup || createdEmail.current === credentials.email) onRegistered(id);
+        createdEmail.current = "";
       }
       setOffline(false);
       channel.current?.postMessage("changed");
       dialog.current?.close();
     } catch (err) {
+      if (err instanceof SignInAfterRegistrationError) {
+        createdEmail.current = String(data.get("email"));
+        setSignup(false);
+      }
       setError(err instanceof AccountError ? err.message : unavailable);
     } finally {
       submitting.current = false;
@@ -91,15 +95,30 @@ export function Account() {
     }
   }
 
+  function open(create: boolean) {
+    changeMode(create);
+    dialog.current?.showModal();
+  }
+
   const title = user ? "Account" : signup ? "Create account" : "Sign in";
   return <>
-    <button className="accountButton" disabled={checking} onClick={() => dialog.current?.showModal()}>
-      {user ? <><CircleUserRound size={21}/>Account</> : checking ? "Checking…" : "Sign in"}
-    </button>
+    {user ? <>
+      <button className="accountButton" aria-label="Profile" popoverTarget="profile"><CircleUserRound size={21}/>{user.slice(0, 4)}…</button>
+      <div popover="auto" id="profile">
+        <strong>Account</strong><p>{user}</p>
+        <button onClick={event => { event.currentTarget.parentElement?.hidePopover(); dialog.current?.showModal(); }}><LogOut size={16}/>Sign out</button>
+      </div>
+    </> : <>
+      <button className="accountButton" disabled={checking} onClick={() => open(false)}>
+      {checking ? "Checking…" : "Sign in"}
+      </button>
+      <button className="primary signupButton" disabled={checking} onClick={() => open(true)}>Sign up</button>
+    </>}
     <dialog ref={dialog} aria-labelledby="accountTitle" onCancel={event => {
       if (busy) event.preventDefault();
     }} onClose={() => {
       dialog.current?.querySelector("form")?.reset();
+      createdEmail.current = "";
       changeMode(false);
     }}>
       <div className="bar">
@@ -107,7 +126,7 @@ export function Account() {
         <button disabled={busy} aria-label="Close" onClick={() => dialog.current?.close()}><X size={20}/></button>
       </div>
       <form className="authForm" onSubmit={handleSubmit}>
-        <span>Accounts use the exchange backend. Balances, prices and orders are still demo data.</span>
+        <span>Orders and balances use simulated exchange funds.</span>
         {user ? <div className="accountId">User ID <strong>{user}</strong></div> : <>
           <label>Email
             <span className="field"><input required name="email" type="email" autoComplete="username" placeholder="you@example.com"/></span>
@@ -118,7 +137,6 @@ export function Account() {
               autoComplete={signup ? "new-password" : "current-password"}/></span>
           </label>
         </>}
-        {notice && <div role="status" className="green">{notice}</div>}
         {(error || offline) && <div role="alert" className="red">{error || unavailable}</div>}
         <button className="primary" disabled={busy || checking}>
           {busy ? "Please wait…" : user ? <><LogOut size={16}/>Sign out</> : title}

@@ -1,3 +1,7 @@
+import type { AuthenticatedRequest } from "../../middleware/auth.middleware.js";
+import { hashRefreshToken } from "./token.service.js";
+import { findRefreshSession } from "./session.repository.js";
+import { issueTicket } from "../../socket/account.js";
 import type {Request, Response} from 'express';
 
 import { registerUser, AuthError, loginUser, refreshUserSession, logoutUser } from './auth.service.js';
@@ -167,4 +171,18 @@ export const logout = async (req: Request, res: Response) => {
             message: "Internal Server Error",
         });
     }
+}
+
+export async function streamTicket(req: AuthenticatedRequest, res: Response) {
+    res.set("Cache-Control", "no-store");
+    const token = req.cookies?.refreshToken;
+    if (!req.userId || req.userId !== req.body?.user || !req.accessExpires || typeof token !== "string") {
+        return res.status(401).json({ success: false });
+    }
+    const session = await findRefreshSession(hashRefreshToken(token));
+    if (!session || session.userId !== req.userId || session.revokedAt || session.expiresAt.getTime() <= Date.now()) {
+        return res.status(401).json({ success: false });
+    }
+    const ticket = issueTicket(req.userId, session.familyId, Math.min(req.accessExpires, session.expiresAt.getTime()));
+    return res.json({ success: true, data: { ticket } });
 }

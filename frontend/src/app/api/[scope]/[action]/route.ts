@@ -5,6 +5,7 @@ const routes = new Set([
   "GET /api/users/me",
   "POST /api/auth/register",
   "POST /api/auth/login",
+  "POST /api/auth/stream",
   "POST /api/auth/refresh",
   "POST /api/auth/logout",
 ]);

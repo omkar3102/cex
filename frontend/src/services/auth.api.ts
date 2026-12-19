@@ -69,3 +69,15 @@ export function login(credentials: Credentials) {
 export function logout() {
   return exclusive(() => submit("logout", {}));
 }
+
+export class SignInAfterRegistrationError extends AccountError {}
+
+export async function registerAndLogin(credentials: Credentials) {
+  await register(credentials);
+  try {
+    return await login(credentials);
+  } catch {
+    // Registration already committed. A retry must only sign in.
+    throw new SignInAfterRegistrationError("Account created. Automatic sign-in failed. Please sign in to continue.");
+  }
+}

@@ -1,3 +1,4 @@
+import { revokeStream } from "../../socket/account.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../db/prisma.js";
 
@@ -57,13 +58,14 @@ export const revokeRefreshFamily = async (tokenHash: string) => {
         // Rotation may have committed a successor while logout was waiting.
         await revokeActiveSessions(tx, session.familyId, new Date());
     });
+    revokeStream(session.familyId);
 };
 
 export const rotateRefreshSession = async (data: RotateRefreshSessionInput) => {
     const session = await findRefreshSession(data.oldTokenHash);
     if (!session) return { status: "NOT_FOUND" as const };
 
-    return prisma.$transaction(async tx => {
+    const result = await prisma.$transaction(async tx => {
         await lockRefreshFamily(tx, session.familyId);
         const current = await tx.refreshSession.findUnique({ where: { id: session.id } });
         if (!current) return { status: "NOT_FOUND" as const };
@@ -93,4 +95,6 @@ export const rotateRefreshSession = async (data: RotateRefreshSessionInput) => {
             familyId: current.familyId,
         };
     });
+    if (result.status === "REUSED") revokeStream(session.familyId);
+    return result;
 };
