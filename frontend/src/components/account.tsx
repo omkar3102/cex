@@ -29,6 +29,16 @@ export function Account({ dialog, onSession, onRegistered }: {
       restoreSession().then(id => {
         if (!active || current !== revision.current) return;
         setUser(id);
+        const url = new URL(window.location.href);
+        const mode = url.searchParams.get("auth");
+        if (mode === "signup" || mode === "signin") {
+          url.searchParams.delete("auth");
+          window.history.replaceState(window.history.state, "", url);
+          if (!id) {
+            setSignup(mode === "signup");
+            dialog.current?.showModal();
+          }
+        }
         setOffline(false);
       }).catch(() => {
         if (active && current === revision.current) setOffline(true);
@@ -51,7 +61,7 @@ export function Account({ dialog, onSession, onRegistered }: {
       window.clearInterval(timer);
       channel.current?.close();
     };
-  }, [user]);
+  }, [user, dialog]);
 
   useEffect(() => { onSession(user); }, [user, onSession]);
 
