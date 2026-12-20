@@ -15,9 +15,8 @@ import { calculateMarketMatches, calculateMatches } from "../matching-engine/mat
 
 import { executePlannedMatches } from "../matching-engine/trade-execution.repository.js";
 
-import { getIO } from "../../socket/socket.js";
+import { getIO, broadcastTicker } from "../../socket/socket.js";
 import { getOrderBook } from "./order-book.service.js";
-import { getMarketTicker } from "../trade/trade.service.js";
 
 export class OrderError extends Error {
     constructor(
@@ -653,15 +652,7 @@ export const placeOrder = async (
         //Broadcast updated market ticker
         if (!result.alreadyProcessed && result.executedTrades.length > 0) {
             try {
-                const ticker = await getMarketTicker(normalizedSymbol);
-
-                getIO()
-                  .to(`market:${normalizedSymbol}`)
-                  .emit("market:ticker", {
-                    symbol: normalizedSymbol,
-                    ticker,
-                  });
-
+                await broadcastTicker(normalizedSymbol);
             } catch (error) {
                 console.error("Failed to brodcast market ticker: ", error);
             }

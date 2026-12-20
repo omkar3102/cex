@@ -31,7 +31,7 @@ export async function startExchange(t) {
   await new Promise(resolve => probe.close(resolve));
   const next = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", port], {
     cwd: "../frontend",
-    env: { ...process.env, NODE_ENV: "production", BACKEND_ORIGIN: origin },
+    env: { ...process.env, NODE_ENV: "production", BACKEND_ORIGIN: origin, PUBLIC_SOCKET_ORIGIN: origin },
     stdio: "ignore",
   });
   t.after(() => { next.kill(); });

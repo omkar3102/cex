@@ -497,10 +497,6 @@ export type LedgerEntryUncheckedUpdateManyWithoutWalletNestedInput = {
   deleteMany?: Prisma.LedgerEntryScalarWhereInput | Prisma.LedgerEntryScalarWhereInput[]
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
 export type LedgerEntryCreateWithoutWalletInput = {
   id?: string
   type: string

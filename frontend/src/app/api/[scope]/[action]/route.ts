@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 // Keep /api/auth intact so the browser sends the path-scoped refresh cookie.
 const routes = new Set([
   "GET /api/users/me",
+  "POST /api/users/name",
   "POST /api/auth/register",
   "POST /api/auth/login",
   "POST /api/auth/stream",

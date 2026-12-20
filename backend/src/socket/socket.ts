@@ -1,3 +1,4 @@
+import { attachOverview } from "./overview.js";
 import { browserOrigin, budget } from "../runtime.js";
 import { attachAccounts } from "./account.js";
 import { Server } from "socket.io";
@@ -7,8 +8,9 @@ import { getOrderBook } from "../modules/order/order-book.service.js";
 import { getMarketTicker } from "../modules/trade/trade.service.js";
 
 let io: Server;
+export let broadcastTicker: ReturnType<typeof attachOverview>;
 
-export const initializeSocket = (httpServer: HttpServer) => {
+export const initializeSocket = (httpServer: HttpServer, overviewIntervalMs?: number) => {
     const origin = browserOrigin(process.env);
     const connections = budget(120);
     io = new Server(httpServer, {
@@ -24,6 +26,7 @@ export const initializeSocket = (httpServer: HttpServer) => {
     });
 
     attachAccounts(io);
+    broadcastTicker = attachOverview(io, overviewIntervalMs);
     io.on('connection', (socket) => {
 
         const subscriptions = budget(60);

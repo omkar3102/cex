@@ -12,8 +12,9 @@ export type Candle = {
   volume: string;
 };
 
-export async function getCandles(symbol: string, interval: Period, signal: AbortSignal): Promise<Candle[]> {
+export async function getCandles(symbol: string, interval: Period, signal: AbortSignal, limit?: number): Promise<Candle[]> {
   const query = new URLSearchParams({ view: "ohlcv", symbol, interval });
+  if (limit !== undefined) query.set("limit", String(limit));
   const result = await read("/api/markets?" + query, signal);
   if (result?.symbol !== symbol || result.interval !== interval || !Array.isArray(result.candles)) {
     throw new Error("Unexpected chart response");

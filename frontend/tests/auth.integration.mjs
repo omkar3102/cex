@@ -50,6 +50,14 @@ test("VelocityX account flow through Next and Express", async t => {
   await assert.rejects(auth.register(credentials), /already registered/);
   await assert.rejects(auth.login({ ...credentials, password: randomUUID() }), /Invalid email or password/);
   const id = await auth.login(credentials);
+  await t.test("existing accounts can set their own name only", async () => {
+    assert.equal((await auth.restoreProfile()).displayName, null);
+    await assert.rejects(auth.saveDisplayName(randomUUID(), "Wrong account"), /Account changed/);
+    await assert.rejects(auth.saveDisplayName(id, "   "), /Enter a name/);
+    await assert.rejects(auth.saveDisplayName(id, "x".repeat(61)), /Enter a name/);
+    assert.equal(await auth.saveDisplayName(id, "  Sam   Lee  "), "Sam Lee");
+    assert.deepEqual(await auth.restoreProfile(), { userId:id, displayName:"Sam Lee" });
+  });
   assert.ok(id);
   assert.equal(jar.size, 2);
   assert.equal(jar.get("refreshToken").path, "/api/auth");

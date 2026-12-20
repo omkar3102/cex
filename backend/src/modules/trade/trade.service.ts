@@ -75,7 +75,12 @@ export const getUserTradeHistory = async (
 };
 };
 
-export const getMarketTicker = async (
+export async function getMarketTicker(symbol: string) {
+    const { lastTradeAt: _time, ...ticker } = await getTimedTicker(symbol);
+    return ticker;
+}
+
+export const getTimedTicker = async (
     symbol: string
 ) => {
     const normalizedSymbol = symbol.trim().toUpperCase();
@@ -106,6 +111,7 @@ export const getMarketTicker = async (
         return {
             symbol: tradingPair.symbol,
             lastPrice: null,
+            lastTradeAt: null,
             priceChange: null,
             priceChangePercent: null,
             highPrice: null,
@@ -125,6 +131,7 @@ export const getMarketTicker = async (
     return {
         symbol: tradingPair.symbol,
         lastPrice: lastPrice.toString(),
+        lastTradeAt: latestTrade.createdAt.toISOString(),
         priceChange: priceChange?.toString() ?? null,
         priceChangePercent: priceChangePercent?.toString() ?? null,
         highPrice: statistics?._max.price?.toString() ?? null,

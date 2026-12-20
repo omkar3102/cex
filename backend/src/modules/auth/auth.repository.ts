@@ -26,6 +26,7 @@ export const createUser = async(email: string, password: string) => {
 export const createUserWithWallets = async (
     email: string,
     password: string,
+    displayName: string | null = null,
 ) => {
     return prisma.$transaction(async(tx) => {
 
@@ -33,7 +34,8 @@ export const createUserWithWallets = async (
         const user = await tx.user.create({
             data: {
                 email,
-                password
+                password,
+                displayName,
             },
             select: {
                 id: true,

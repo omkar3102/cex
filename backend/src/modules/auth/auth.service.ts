@@ -22,7 +22,18 @@ export class AuthError extends Error {
     }
 }
 
+export function normalizeName(value: unknown) {
+    if (typeof value !== "string") return null;
+    const name = value.trim().replace(/\s+/gu, " ");
+    if (!name || name.length > 60 || /[\p{Cc}\p{Bidi_Control}]/u.test(name)) return null;
+    return name;
+}
+
 export const registerUser = async(data: RegisterInput) => {
+    const displayName = normalizeName(data.displayName);
+    if (data.displayName !== undefined && !displayName) {
+        throw new AuthError("Enter a name of up to 60 characters.", 400);
+    }
     const email = data.email?.trim().toLowerCase();
     const password = data.password;
 
@@ -46,7 +57,7 @@ export const registerUser = async(data: RegisterInput) => {
     //create user
     try {
 
-        const user = await createUserWithWallets(email, hashedPassword);
+        const user = await createUserWithWallets(email, hashedPassword, displayName);
     
         return user;
     } catch(error) {

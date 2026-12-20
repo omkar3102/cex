@@ -4,25 +4,17 @@
   font-size: 15px;
   line-height: 1.6;
 }
-.wrap { width:min(1180px,90%); margin:auto; padding:0 }
 .home section { scroll-margin-top:90px }
-.header {
-  position:sticky; top:0; z-index:3;
-  background:#090b10f5; border-bottom:1px solid #ffffff12;
-}
-.header .wrap,.actions,footer.wrap,.markets a,.preview figcaption,.book div {
+
+.actions,.footer,.preview figcaption {
   display:flex; align-items:center;
 }
-.header .wrap { min-height:76px; gap:6%; font-size:14px; font-weight:550 }
-.header nav { align-items:center; color:#bcc1d0 }
 .actions { flex-wrap:wrap; gap:18px; font-weight:600 }
-.header .actions { margin-left:auto; gap:24px }
 .primary,.secondary { padding:13px 21px; border-radius:9px; justify-content:center }
 .primary { background:var(--accent); color:#161028 }
 .primary:hover { background:#c7b7ff; color:#141025 }
 .secondary { border:1px solid #393a49; background:#15161e }
 .secondary:hover { border-color:var(--accent) }
-.header .primary { padding:9px 19px }
 .hero { display:grid; grid-template-columns: 46fr 54fr; align-items:center; gap:4%; padding:clamp(65px,8vw,116px) 0 }
 .label { color:#baa8ff; font-weight:650; text-transform:uppercase; letter-spacing:.14em; font-size:12px }
 .hero h1 { font-size:clamp(40px,4.45vw,60px); line-height:1.09; letter-spacing:-.06em; font-weight:740; margin:20px 0 }
@@ -39,21 +31,10 @@
 .preview small { margin-left:auto; font-size:12px }
 .coin { display:grid; place-items:center; border-radius:50%; background:#f39923; color:white; width:30px; height:30px; font-size:20px; font-weight:700 }
 .screen { display:grid; grid-template-columns:70% 30% }
-.chart { padding:5%; color:var(--green); font-size:2.5cqw }
+.chart { padding:5%; color:var(--quiet); overflow-wrap:anywhere; font-size:2.5cqw }
 .chart strong { color:white; font-size:4.3cqw; margin-right:2% }
 .chart svg { width:100%; margin-top:3% }
-.book { padding:10%; border-left:1px solid var(--line); font-size:2.08cqw; display:grid; gap:1% }
-.book b { font-size:2.5cqw }
-.book div { justify-content:space-between; position:relative; color:var(--quiet) }
-.book div:nth-child(6) { margin-bottom:5%; border-bottom:1px solid var(--line) }
-.book i { position:absolute; inset:0 0 0 auto; background:currentColor; opacity:.13 }
-.book i+span { color:#c3c7d6 }
-.markets,.grid { display:grid; grid-template-columns:repeat(3,1fr) }
-.markets { border-block:1px solid var(--line); padding:24px 0 }
-.markets a { font-weight:630; gap:14px; padding:0 9%; font-size:16px }
-.markets a+a { border-left:1px solid var(--line) }
-.markets a:nth-child(2) .coin { background:#627be7 }
-.markets svg { margin-left:auto; color:var(--accent) }
+.grid { display:grid; grid-template-columns:repeat(3,1fr) }
 .section { padding-top:84px }
 .section h2 { font-size:clamp(28px,3vw,40px); letter-spacing:-.045em; margin:8px 0 28px; line-height:1.2 }
 .grid { gap:16px; color:#aeb6c8 }
@@ -63,8 +44,8 @@
 .grid li { padding-right:20px; counter-increment:step }
 .grid li::before { content:counter(step,decimal-leading-zero); font-size:24px; font-weight:650 }
 .section .actions { margin:36px 0 80px; gap:28px }
-footer.wrap { gap:24px; padding:30px 0; border-top:1px solid var(--line); color:#9aa1b6; font-size:13px }
-footer.wrap a { margin-left:auto }
+.footer { gap:24px; padding:30px 0; border-top:1px solid var(--line); color:#9aa1b6; font-size:13px }
+.footer a { margin-left:auto }
 @media(max-width:960px){
   .hero { grid-template-columns:1fr; gap:44px; text-align:center; justify-items:center }
   .hero h1 { font-size:clamp(34px,7.5vw,60px) }
@@ -72,27 +53,17 @@ footer.wrap a { margin-left:auto }
   .hero .actions { justify-content:center }
   .preview { width:min(100%,620px); text-align:left }
   .grid article { padding:20px }
-  .markets a { padding:0 5% }
-  .header .wrap { gap:4% }
 }
 @media(max-width:760px){
-  .header .wrap { flex-wrap:wrap; justify-content:space-between; padding:12px 0; row-gap:12px }
-  .header nav { order:3; width:100%; justify-content:center; gap:7%; font-size:13px }
-  .header .actions { gap:12px }
-  .header .primary { padding:7px 12px }
   .home section { scroll-margin-top:112px }
   .hero { padding:52px 0 36px }
   .actions,.section .actions { gap:10px; font-size:14px }
   .primary,.secondary { padding:12px }
-  .grid,.markets { grid-template-columns:1fr }
-  .markets { padding:4px 0 }
-  .markets a { padding:14px 0 }
-  .markets a+a { border-left:0; border-top:1px solid var(--line) }
+  .grid { grid-template-columns:1fr }
   .section { padding-top:56px }
-  footer.wrap { flex-wrap:wrap; gap:10px }
-  footer.wrap span { order:3; width:100% }
+  .footer { flex-wrap:wrap; gap:10px }
+  .footer span { order:3; width:100% }
   .preview figcaption { font-size:14px }
   .preview small { font-size:11px }
-  .book { font-size:2.45cqw; padding:7% }
   .grid li h3 { margin-top:4px }
 }

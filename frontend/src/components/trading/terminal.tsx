@@ -3,32 +3,19 @@
 import { useMarkets } from "@/hooks/use-markets";
 import { changeText, formatAmount, type Ticker } from "@/services/markets.api";
 import Link from "next/link";
-import { AccountUpdates } from "../account-updates";
-import { useRef, useState, useSyncExternalStore } from "react";
-import { ChevronDown, Search, Star, X, Wallet, Radio } from "lucide-react";
-import { Account } from "../account";
+import { Spinner } from "../spinner";
+import { useSession } from "../navigation";
+import { useImperativeHandle, useRef, useState, useSyncExternalStore } from "react";
+import { ChevronDown, Search, Star, X } from "lucide-react";
+import { subscribe, usePreference } from "@/hooks/use-preference";
 import { PriceChart } from "./chart";
 import { Ticket, type TicketActions } from "./ticket";
-import { useWallet } from "@/hooks/use-wallet";
-import { Balances, WalletPanel } from "../wallet";
+
+import { Balances } from "../wallet";
 import { Activity } from "./activity";
 import type { MarketState } from "@/services/market-stream";
 import type { PairInfo } from "@/services/markets.api";
 import { markets, decimal, units, type Market } from "./demo-data";
-
-function subscribe(refresh: () => void) {
-  window.addEventListener("storage", refresh);
-  return () => window.removeEventListener("storage", refresh);
-}
-
-function usePreference(key: string) {
-  const value = useSyncExternalStore(subscribe, () => localStorage.getItem(key) === "1", () => false);
-  function toggle() {
-    localStorage.setItem(key, value ? "0" : "1");
-    window.dispatchEvent(new Event("storage"));
-  }
-  return [value, toggle] as const;
-}
 
 function subscribeNetwork(update: () => void) {
   window.addEventListener("online", update);
@@ -132,26 +119,18 @@ export function TradingTerminal({ slug }: { slug: string }) {
   const m = markets.find(pair => pair.slug === slug);
   const [search, setSearch] = useState("");
   const favorites = useSyncExternalStore(subscribe, () =>
-    available.filter(pair => localStorage.getItem("vx.favorite." + pair.slug) === "1").map(pair => pair.slug).join(","), () => "");
+    {
+      try { return available.filter(pair => localStorage.getItem("vx.favorite." + pair.slug) === "1").map(pair => pair.slug).join(","); }
+      catch { return ""; }
+    }, () => "");
   const [starred, toggleStar] = usePreference("vx.favorite." + slug);
-  const [hidden, toggleHidden] = usePreference("vx.hideBalances");
-
   const ticket = useRef<TicketActions>(null);
-  const account = useRef<HTMLDialogElement>(null);
-  const [user, setUser] = useState<string | null>(null);
-  const wallet = useWallet(user);
-  const [welcome, setWelcome] = useState<string>();
-  const guided = menu === "Wallet" && !!user && welcome === user;
+  const { user, balances, signIn, terminal } = useSession();
+  const { wallet, hidden, toggleHidden } = balances;
   function closeMenu() {
     setMenu("");
-    setWelcome(undefined);
+    setSearch("");
   }
-  function openWallet() {
-    if (!user) return account.current?.showModal();
-    wallet.refresh();
-    setMenu("Wallet");
-  }
-  const balances = { wallet, hidden, toggleHidden, open: openWallet };
   const [compact, setCompact] = useState(false);
   const [active, setActive] = useState(0);
   const [mobile, setMobile] = useState("Chart");
@@ -176,31 +155,20 @@ export function TradingTerminal({ slug }: { slug: string }) {
     : !feed.pairs ? "Loading markets…" : !available.length ? "No active markets"
     : !selected ? "Market inactive or unavailable" : !ticker ? "Loading ticker…"
     : ticker.lastPrice === null ? "No trades yet" : ticker.highPrice === null ? "No trades in 24h" : "";
-  function showActivity(index: number) {
-    setActive(index);
-    setMobile("Activity");
-    requestAnimationFrame(() => document.getElementById("activity")?.scrollIntoView({ block: "nearest" }));
-  }
+  useImperativeHandle(terminal, () => ({
+    chart() {
+      setMobile("Chart");
+      window.scrollTo({top:0});
+    },
+    orders() {
+      if (!m || !selected) return setMenu("Markets");
+      setActive(0);
+      setMobile("Activity");
+      requestAnimationFrame(() => document.getElementById("activity")?.scrollIntoView({block:"nearest"}));
+    },
+  }));
   return <>
-    <header className="top">
-      <Link className="brand" href="/" aria-label="VelocityX"><span>Velocity<b>X</b></span></Link>
-      <nav>
-        <button onClick={() => { setSearch(""); setMenu("Markets"); }}>Markets</button>
-        <button className="current" onClick={() => { setMobile("Chart"); window.scrollTo({top:0}); }}>Trade <ChevronDown size={14}/></button>
-        {m && selected && <button onClick={() => showActivity(0)}>Orders</button>}
-
-      </nav>
-      <div className="account">
-        <span className="demo"><Radio size={15}/>{feed.current?.simulated ? "Demo · Bots on" : "Demo trading"}</span>
-        {user && <button className="wallet" aria-label="Wallet" onClick={openWallet}><Wallet size={16}/><span>Wallet</span></button>}
-        {user && <AccountUpdates key={user} user={user} refresh={wallet.refresh} hidden={hidden}/>}
-        <Account dialog={account} onSession={setUser} onRegistered={id => {
-          setWelcome(id);
-          setMenu("Wallet");
-        }}/>
-      </div>
-    </header>
-    <main>
+    <main className="trade-container">
 
       <section className="panel stats">
         <div className="picker"><button aria-label="Favorite pair" aria-pressed={starred} onClick={toggleStar}><Star size={17} fill={starred ? "currentColor" : "none"}/></button>
@@ -209,6 +177,7 @@ export function TradingTerminal({ slug }: { slug: string }) {
         {selected && stats.map(([label,value],i) => <div className="metric" key={label}><span>{label}</span><b className={i === 0 ? tone(ticker) : ""}>{value}</b></div>)}
       </section>
       <div className="feedStatus" role="status">
+        {!failed && (!feed.pairs || (selected && !ticker)) && <Spinner size={14}/> }
         <span>{selected && <b className={feed.current?.status === "Live" && !failed ? "green" : ""}>{offline ? "Offline" : failed ? "Delayed" : feed.current?.status ?? "Connecting"} · </b>}{state || "Market data"}</span>
         {(failed || (feed.pairs && !selected)) && <button onClick={feed.retry}>Retry</button>}
         {m && selected && <small>{feed.current?.simulated ? "Simulated funds · Trading bots active" : "Orders use simulated funds"}</small>}
@@ -219,7 +188,7 @@ export function TradingTerminal({ slug }: { slug: string }) {
       <div className={"terminal mobile-" + mobile + (compact ? " compact" : "")}>
         <Depth market={selected} stream={feed.current} select={price => { ticket.current?.choosePrice(price); openTicket(); }}/>
         <PriceChart market={selected} stream={feed.current}/>
-        <Ticket key={"ticket-" + user} wallets={wallet.rows} ref={ticket} book={feed.current?.book} last={ticker?.lastPrice ? formatAmount(ticker.lastPrice, selected.priceDecimals).replaceAll(",", "") : undefined} market={m} hidden={hidden} toggleHidden={toggleHidden} refresh={wallet.refresh} user={user} signIn={() => account.current?.showModal()}/>
+        <Ticket key={"ticket-" + user} wallets={wallet.rows} ref={ticket} book={feed.current?.book} last={ticker?.lastPrice ? formatAmount(ticker.lastPrice, selected.priceDecimals).replaceAll(",", "") : undefined} market={m} hidden={hidden} toggleHidden={toggleHidden} refresh={wallet.refresh} user={user} signIn={signIn}/>
         <Recent market={selected} stream={feed.current}/>
         <Activity key={"activity-" + user} balances={balances} market={m} active={active} setActive={setActive}/>
         <Balances {...balances}/>
@@ -230,9 +199,9 @@ export function TradingTerminal({ slug }: { slug: string }) {
       </div>}
       </> : selected ? <div className="publicMarket"><PriceChart market={selected} stream={feed.current}/><Depth market={selected} stream={feed.current}/><Recent market={selected} stream={feed.current}/></div> : <button className="primary browseMarkets" onClick={() => setMenu("Markets")}>Browse markets</button>}
     </main>
-    {menu && (menu !== "Wallet" || user) && <dialog className={menu === "Wallet" ? "walletDialog" : ""} aria-label={guided ? "First deposit" : menu} ref={dialog => { if (dialog && !dialog.open) dialog.showModal(); }} onCancel={closeMenu} onClick={event => { if (event.target === event.currentTarget) closeMenu(); }}>
-      <div className="bar"><h2>{guided ? "Welcome to VelocityX" : menu}</h2><button aria-label="Close" onClick={closeMenu}><X/></button></div>
-      {menu === "Markets" ? <>
+    {menu && <dialog aria-label={menu} ref={dialog => { if (dialog && !dialog.open) dialog.showModal(); }} onCancel={closeMenu} onClick={event => { if (event.target === event.currentTarget) closeMenu(); }}>
+      <div className="bar"><h2>{menu}</h2><button aria-label="Close" onClick={closeMenu}><X/></button></div>
+
         <label className="field"><Search size={16}/><input aria-label="Search markets" placeholder="Search markets" value={search} onChange={e => setSearch(e.target.value)}/></label>
         {matches.map(pair => {
           const item = feed.tickers[pair.slug];
@@ -244,9 +213,9 @@ export function TradingTerminal({ slug }: { slug: string }) {
           </Link>;
         })}
         {feed.unavailable ? <button onClick={feed.retry}>Markets unavailable · Retry</button>
-          : !feed.pairs ? <p>Loading markets…</p> : !matches.length && <p>{available.length ? "No matching markets" : "No active markets"}</p>}
+          : !feed.pairs ? <Spinner label="Loading markets"/> : !matches.length && <p>{available.length ? "No matching markets" : "No active markets"}</p>}
         <small>Spot markets · Last price and 24h change</small>
-      </> : user && <WalletPanel key={user} {...balances} user={user} finish={guided ? closeMenu : undefined}/>}
+
     </dialog>}
   </>;
 }

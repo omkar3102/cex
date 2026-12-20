@@ -1,0 +1,15 @@
+.loading {
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  font-size:14px;
+  font-weight:500;
+  color:var(--quiet);
+}
+.icon { color:var(--accent); flex:none }
+@media (prefers-reduced-motion:no-preference) {
+  .icon { animation:rotate .9s linear infinite }
+  .loading { animation:appear .14s .16s backwards }
+}
+@keyframes rotate { to { transform:rotate(360deg) } }
+@keyframes appear { from { opacity:0 } to { opacity:1 } }

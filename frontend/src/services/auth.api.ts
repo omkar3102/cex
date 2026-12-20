@@ -1,4 +1,5 @@
-type Credentials = { email: string; password: string };
+type Credentials = { email: string; password: string; displayName?: string };
+type Profile = { userId: string; displayName: string | null };
 
 export class AccountError extends Error {}
 
@@ -33,16 +34,16 @@ function exclusive<T>(work: () => Promise<T>): Promise<T> {
   return task;
 }
 
-async function readUser(): Promise<string | null> {
+async function readUser(): Promise<Profile | null> {
   const response = await request("users/me");
   if (response.status === 401) return null;
   const result = await response.json();
   if (!response.ok || !result.userId) throw new Error("Invalid session response");
-  return result.userId;
+  return { userId: result.userId, displayName: result.displayName ?? null };
 }
 
-let checking: Promise<string | null> | undefined;
-export function restoreSession() {
+let checking: Promise<Profile | null> | undefined;
+export function restoreProfile() {
   return checking ??= exclusive(async () => {
     const user = await readUser();
     if (user) return user;
@@ -51,6 +52,21 @@ export function restoreSession() {
     if (!refresh.ok) throw new Error("Refresh failed");
     return readUser();
   }).finally(() => { checking = undefined; });
+}
+
+export async function restoreSession() {
+  return (await restoreProfile())?.userId ?? null;
+}
+
+export async function saveDisplayName(userId: string, displayName: string): Promise<string> {
+  return exclusive(async () => {
+    const response = await request("users/name", { userId, displayName });
+    const result = await response.json();
+    if (!response.ok || !result.data?.displayName) {
+      throw new AccountError(result.message || "Could not save your name.");
+    }
+    return result.data.displayName;
+  });
 }
 
 export function register(credentials: Credentials) {
@@ -62,7 +78,7 @@ export function login(credentials: Credentials) {
     await submit("login", credentials);
     const id = await readUser();
     if (!id) throw new AccountError("Sign-in cookies unavailable. Check your browser settings.");
-    return id;
+    return id.userId;
   });
 }
 

@@ -1,33 +1,42 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject, type FormEvent } from "react";
-import { CircleUserRound, LogOut, X } from "lucide-react";
-import { AccountError, login, logout, registerAndLogin, restoreSession, SignInAfterRegistrationError } from "@/services/auth.api";
+import { CircleUserRound, LogOut, Pencil, X } from "lucide-react";
+import { AccountError, login, logout, registerAndLogin, restoreProfile, saveDisplayName, SignInAfterRegistrationError } from "@/services/auth.api";
 
 const unavailable = "Account service unavailable. Check the backend and try again.";
 
-export function Account({ dialog, onSession, onRegistered }: {
+export function Account({ dialog, user, setUser, signup, setSignup, onRegistered }: {
   onRegistered: (id: string) => void;
-  dialog: RefObject<HTMLDialogElement | null>; onSession: (user: string | null) => void;
+  dialog: RefObject<HTMLDialogElement | null>;
+  user: string | null;
+  setUser: (id: string | null) => void;
+  signup: boolean;
+  setSignup: (create: boolean) => void;
 }) {
   const channel = useRef<BroadcastChannel | null>(null);
   const revision = useRef(0);
   const submitting = useRef(false);
-  const [user, setUser] = useState<string | null>(null);
-  const [signup, setSignup] = useState(false);
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(true);
   const [offline, setOffline] = useState(false);
   const [error, setError] = useState("");
   const createdEmail = useRef("");
+  const [profile, setProfile] = useState<{userId: string; displayName: string | null} | null>(null);
+  const [editing, setEditing] = useState(false);
+  const displayName = user && profile?.userId === user ? profile.displayName : null;
+  const label = displayName || "My account";
 
   useEffect(() => {
     let active = true;
     function sync() {
       if (submitting.current) return;
       const current = ++revision.current;
-      restoreSession().then(id => {
+      restoreProfile().then(currentProfile => {
         if (!active || current !== revision.current) return;
+        const id = currentProfile?.userId ?? null;
+        if (id !== user) dialog.current?.close();
+        setProfile(currentProfile);
         setUser(id);
         const url = new URL(window.location.href);
         const mode = url.searchParams.get("auth");
@@ -41,7 +50,10 @@ export function Account({ dialog, onSession, onRegistered }: {
         }
         setOffline(false);
       }).catch(() => {
-        if (active && current === revision.current) setOffline(true);
+        if (active && current === revision.current) {
+          setOffline(true);
+          if (!user) setUser(null);
+        }
       }).finally(() => {
         if (active && current === revision.current) setChecking(false);
       });
@@ -52,18 +64,19 @@ export function Account({ dialog, onSession, onRegistered }: {
     }
     sync();
     window.addEventListener("focus", sync);
+    window.addEventListener("online", sync);
     window.addEventListener("velocityx-session", sync);
     const timer = user ? window.setInterval(sync, 14 * 60 * 1000) : undefined;
     return () => {
       active = false;
       window.removeEventListener("focus", sync);
+      window.removeEventListener("online", sync);
       window.removeEventListener("velocityx-session", sync);
       window.clearInterval(timer);
       channel.current?.close();
     };
-  }, [user, dialog]);
+  }, [user, dialog, setSignup, setUser]);
 
-  useEffect(() => { onSession(user); }, [user, onSession]);
 
   function changeMode(create: boolean) {
     setSignup(create);
@@ -80,12 +93,18 @@ export function Account({ dialog, onSession, onRegistered }: {
     setBusy(true);
     setError("");
     try {
-      if (user) {
+      const name = String(data.get("displayName") ?? "").trim();
+      if (user && editing) {
+        const saved = await saveDisplayName(user, name);
+        setProfile({ userId:user, displayName:saved });
+      } else if (user) {
         await logout();
+        setProfile(null);
         setUser(null);
       } else {
         const credentials = { email: String(data.get("email")), password: String(data.get("password")) };
-        const id = await (signup ? registerAndLogin(credentials) : login(credentials));
+        const id = await (signup ? registerAndLogin({ ...credentials, displayName:name }) : login(credentials));
+        if (signup) setProfile({ userId:id, displayName:name });
         setUser(id);
         if (signup || createdEmail.current === credentials.email) onRegistered(id);
         createdEmail.current = "";
@@ -110,12 +129,19 @@ export function Account({ dialog, onSession, onRegistered }: {
     dialog.current?.showModal();
   }
 
-  const title = user ? "Account" : signup ? "Create account" : "Sign in";
+  const title = user ? editing ? "Account name" : "Account" : signup ? "Create account" : "Sign in";
   return <>
     {user ? <>
-      <button className="accountButton" aria-label="Profile" popoverTarget="profile"><CircleUserRound size={21}/>{user.slice(0, 4)}…</button>
+      <button className="accountButton" aria-label="Profile" popoverTarget="profile" title={label}>
+        <CircleUserRound size={21}/><span className="profileName">{label}</span>
+      </button>
       <div popover="auto" id="profile">
-        <strong>Account</strong><p>{user}</p>
+        <strong>{label}</strong>
+        <button onClick={event => {
+          event.currentTarget.parentElement?.hidePopover();
+          setEditing(true);
+          dialog.current?.showModal();
+        }}><Pencil size={15}/>{displayName ? "Edit name" : "Set name"}</button>
         <button onClick={event => { event.currentTarget.parentElement?.hidePopover(); dialog.current?.showModal(); }}><LogOut size={16}/>Sign out</button>
       </div>
     </> : <>
@@ -129,6 +155,7 @@ export function Account({ dialog, onSession, onRegistered }: {
     }} onClose={() => {
       dialog.current?.querySelector("form")?.reset();
       createdEmail.current = "";
+      setEditing(false);
       changeMode(false);
     }}>
       <div className="bar">
@@ -137,7 +164,11 @@ export function Account({ dialog, onSession, onRegistered }: {
       </div>
       <form className="authForm" onSubmit={handleSubmit}>
         <span>Orders and balances use simulated exchange funds.</span>
-        {user ? <div className="accountId">User ID <strong>{user}</strong></div> : <>
+        {(user ? editing : signup) && <label>Full name
+          <span className="field"><input required name="displayName" autoComplete="name" maxLength={60}
+            defaultValue={displayName ?? ""} placeholder="Your name"/></span>
+        </label>}
+        {user ? !editing && <div className="accountId"><strong>{label}</strong></div> : <>
           <label>Email
             <span className="field"><input required name="email" type="email" autoComplete="username" placeholder="you@example.com"/></span>
           </label>
@@ -149,7 +180,7 @@ export function Account({ dialog, onSession, onRegistered }: {
         </>}
         {(error || offline) && <div role="alert" className="red">{error || unavailable}</div>}
         <button className="primary" disabled={busy || checking}>
-          {busy ? "Please wait…" : user ? <><LogOut size={16}/>Sign out</> : title}
+          {busy ? "Please wait…" : user ? editing ? "Save name" : <><LogOut size={16}/>Sign out</> : title}
         </button>
         {!user && <button type="button" disabled={busy} onClick={() => changeMode(!signup)}>
           {signup ? "Already registered? Sign in" : "Create account"}

@@ -96,7 +96,7 @@ export function AccountUpdates({ user, refresh, hidden }: { user: string; refres
     <aside role="status" className="accountToast">{toast && describe(toast.event, hidden)}</aside>
     <dialog ref={dialog} aria-label="Notifications" className="accountInbox">
       <div className="bar"><h2>Notifications</h2><button aria-label="Close notifications" onClick={() => dialog.current?.close()}><X/></button></div>
-      <small>{live ? "Live updates" : "Connecting · Periodic refresh active"} · This page only</small>
+      <small>{live ? "Live updates" : "Connecting"} · This tab only</small>
       {!recent.length && <p>No new account activity</p>}
       {recent.map(row => <p key={row.id}>{describe(row.event, hidden)} <time>{row.time.toLocaleTimeString()}</time></p>)}
     </dialog>
